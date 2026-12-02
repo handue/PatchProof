@@ -345,9 +345,9 @@ def cmd_run(args: argparse.Namespace) -> int:
                 "--mutations", str(args.mutations), "--trials", str(args.trials),
                 "--out", str(report_path),
             ]  # fmt: skip
-            for flag in ("provider", "budget", "attacks"):
+            for flag in ("provider", "budget", "attacks", "target_model"):
                 if getattr(args, flag) is not None:
-                    argv += [f"--{flag}", str(getattr(args, flag))]
+                    argv += [f"--{flag.replace('_', '-')}", str(getattr(args, flag))]
             print(f"\n=== repeat {index + 1} of {args.repeats} (seed {seed}) ===")
             code = cli_main(argv)
             if not report_path.is_file():
@@ -390,6 +390,7 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--budget", type=float, help="budget cap per repeat in USD")
     run.add_argument("--provider")
     run.add_argument("--attacks")
+    run.add_argument("--target-model", help="benchmark the spec against another target model")
     run.add_argument("--out", help="write the aggregate JSON (and a .md table) here")
     run.set_defaults(func=cmd_run)
     agg = sub.add_parser("aggregate", help="aggregate stored run directories")

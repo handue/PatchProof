@@ -12,6 +12,7 @@ during the hackathon build window (Dec 1 to Dec 7, 2026).
 | [pydantic](https://github.com/pydantic/pydantic) | 2.14 | MIT | Typed models for the target spec, traces, verdicts and events |
 | [PyYAML](https://github.com/yaml/pyyaml) | 6.0 | MIT | Parsing target specs and attack sets (`safe_load` only) |
 | [anthropic](https://github.com/anthropics/anthropic-sdk-python) | 2.16 | MIT | Official SDK for the Claude Messages API |
+| [openai](https://github.com/openai/openai-python) | 3.62 | Apache-2.0 | Client for OpenAI-compatible Chat Completions endpoints (used for Meta's Model API) |
 | [FastAPI](https://github.com/fastapi/fastapi) | 0.165 | MIT | HTTP API and Server-Sent Events stream for the web UI |
 | [Uvicorn](https://github.com/encode/uvicorn) | 0.55 | BSD-3-Clause | ASGI server |
 | SQLite (Python standard library `sqlite3`) | bundled | Public domain | Queryable index of runs, events and traces |
@@ -62,6 +63,7 @@ Used only to make the walkthrough video in `video/`; not part of the product.
 | Component | Provider | Used for |
 |---|---|---|
 | Claude Messages API | Anthropic | Target agent, attacker, defender and soft-rule judge model calls |
+| Meta Model API (Muse models), optional | Meta | Alternative target models |
 
 ## Development tooling
 

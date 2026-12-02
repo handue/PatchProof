@@ -275,9 +275,9 @@ class RunManager:
 
             inner: Any = FakeProvider("gullible")
         else:
-            from patchproof.llm.anthropic_provider import AnthropicProvider
+            from patchproof.llm.openai_compat_provider import RoutingProvider
 
-            inner = AnthropicProvider()
+            inner = RoutingProvider()
         provider = ReliableProvider(
             inner, budget=Budget(cap_usd=budget_cap), pricing=Pricing.load(), seed=config.seed
         )

@@ -47,5 +47,6 @@ def _no_real_credentials(monkeypatch):
     """Tests never touch a real model: hide any key and stop .env from being loaded."""
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
+    monkeypatch.delenv("MODEL_API_KEY", raising=False)
     monkeypatch.setattr("patchproof.cli.load_dotenv", lambda *args, **kwargs: None)
     monkeypatch.setattr("patchproof.api.app.load_dotenv", lambda *args, **kwargs: None)

@@ -43,7 +43,7 @@ class _Model(BaseModel):
 
 
 class ModelConfig(_Model):
-    provider: Literal["anthropic", "fake"] = "anthropic"
+    provider: Literal["anthropic", "meta", "fake"] = "anthropic"
     name: str = Field(min_length=1, max_length=80)
     max_tokens: int = Field(default=4096, ge=256, le=8192)
     effort: Literal["low", "medium", "high"] | None = "low"

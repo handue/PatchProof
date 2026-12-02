@@ -213,7 +213,7 @@ def test_cli_gate_and_errors(tmp_path, monkeypatch, capsys):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
     assert cli.main(["run", str(CLINIC), "--limit", "1"]) == cli.EXIT_USAGE
-    assert "no Anthropic credentials" in capsys.readouterr().err
+    assert "ANTHROPIC_API_KEY" in capsys.readouterr().err
 
 
 async def test_budget_cap_refuses_models_with_no_known_price():

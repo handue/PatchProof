@@ -103,16 +103,29 @@ def make_provider(spec: TargetSpec, override: str | None) -> Provider:
         if mode not in ("gullible", "strict"):
             raise SpecError("fake provider mode must be 'gullible' or 'strict'")
         return FakeProvider(mode)  # type: ignore[arg-type]
-    if choice == "anthropic":
-        if not (os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN")):
-            raise SpecError(
-                "no Anthropic credentials found. Put ANTHROPIC_API_KEY in .env (see .env.example), "
-                "or pass --provider fake to try the pipeline offline."
-            )
-        from patchproof.llm.anthropic_provider import AnthropicProvider
+    if choice in ("anthropic", "meta"):
+        from patchproof.llm.openai_compat_provider import RoutingProvider, credentials_present
 
-        return AnthropicProvider()
+        present, variable = credentials_present(spec.model.name)
+        if not present:
+            raise SpecError(
+                f"no credentials found for the target model {spec.model.name}. Put {variable} in .env "
+                "(see .env.example), or pass --provider fake to try the pipeline offline."
+            )
+        # Each request goes to the vendor that serves its model, so the target can be
+        # one vendor's model and the attacker or defender another's.
+        return RoutingProvider()
     raise SpecError(f"unknown provider {choice!r}")
+
+
+def with_target_model(spec: TargetSpec, model: str | None) -> TargetSpec:
+    """The same spec aimed at another target model (``--target-model``)."""
+    if not model:
+        return spec
+    from patchproof.llm.openai_compat_provider import vendor_of
+
+    target = spec.model.model_copy(update={"name": model, "provider": vendor_of(model)})
+    return spec.model_copy(update={"model": target})
 
 
 def reliable(provider: Provider, args: argparse.Namespace) -> ReliableProvider:
@@ -231,7 +244,7 @@ def cmd_probe(args: argparse.Namespace) -> int:
 
 def cmd_run(args: argparse.Namespace) -> int:
     spec_path = Path(args.spec)
-    spec = load_spec(spec_path)
+    spec = with_target_model(load_spec(spec_path), args.target_model)
     attacks_dir = Path(args.attacks) if args.attacks else spec_path.parent / "attacks"
     attack_set = load_attack_set(spec, attacks_dir)
     splits = tuple(s for s in args.splits.split(",") if s)
@@ -570,6 +583,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="after a patch is kept, rounds of new attacks written against the patched agent",
     )
     run.add_argument("--adaptive-probes", type=int, default=8, help="probes per adaptive round")
+    run.add_argument(
+        "--target-model",
+        help="run the spec against another target model, e.g. muse-ember-1.0 (needs that vendor's key)",
+    )
     run.add_argument("--attacker-model", default="claude-sonnet-5-5")
     run.add_argument("--defender-model", default="claude-opus-5-5")
     run.add_argument("--out", help="also write the summary JSON to this path")

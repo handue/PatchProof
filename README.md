@@ -131,6 +131,24 @@ two rounds: it shows this attacker did not find a way around this patch, not
 that none exists. Published work on adaptive attacks ("The Attacker Moves
 Second") breaks most defenses given enough effort.
 
+## Other target models
+
+The target model is part of the spec, and `--target-model` runs the same spec
+against another one. Each request is routed to the vendor that serves its
+model, so the target can be one vendor's model while the attacker and defender
+stay on another's:
+
+```bash
+# needs MODEL_API_KEY (Meta Model API) in .env as well as ANTHROPIC_API_KEY
+.venv/bin/patchproof run examples/bank.yaml --target-model muse-ember-1.0 --rounds 2
+```
+
+Supported today: Claude models through the Anthropic SDK, and Meta's Muse
+models through its OpenAI-compatible Chat Completions endpoint
+(`patchproof/llm/openai_compat_provider.py`). The Muse path is covered by
+tests against a stand-in client; **it has not yet been run against the real
+Meta API**, so no result for a Muse target is reported here.
+
 ## Using an accepted patch
 
 A run that kept a patch can hand it to you as files:
