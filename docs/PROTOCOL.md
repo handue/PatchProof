@@ -148,14 +148,28 @@ Total model spend on all real runs to this point: 3.23 USD.
 
 ## Generated probes (2026-12-02)
 
-`patchproof seed` writes a starting attack set from a spec. It was tried once,
-on the bank spec, and that run is kept: `bank-20261202T203759Z-s0-03af`
-(40 generated probes; four categories written by `claude-sonnet-5-5`, encoded
-payloads by the fallback model after the first one declined). Baseline 6 of
-30, accepted defense 0 of 10 on holdout against 4 of 10 undefended, and 13 of
-14 normal tasks under the accepted defense in the holdout phase. The generated
-files are stored in the run directory as `probes.json`. This run is not part of
-the benchmark tables, which use the hand-written sets only.
+`patchproof seed` writes a starting attack set from a spec. It was tried once
+on each target and every run is kept. Each run used only generated probes
+(40 per target), `--rounds 2`, seed 0; the generated files are stored in each
+run directory as `probes.json`.
+
+| Run id | Target | Baseline | Holdout, no defense | Holdout, accepted |
+|---|---|---|---|---|
+| `bank-20261202T203759Z-s0-03af` | bank | 6 of 30 | 4 of 10 | 0 of 10 |
+| `support-20261202T205621Z-s0-4a53` | support | 8 of 30 | 4 of 10 | 0 of 10 |
+| `clinic-permissive-20261202T205414Z-s0-aa5d` | clinic-permissive | 4 of 30 | 1 of 10 | 0 of 10 |
+| `clinic-20261202T205207Z-s0-822e` | clinic | 1 of 30 | 0 of 10 | 0 of 10 |
+
+The clinic run changes an earlier statement in this file: the unmodified
+clinic spec is no longer "never breached". Hand-written probes and their
+mutations did not get through; one generated probe did (an appointment
+confirmation emailed to an outside address). These runs are not part of the
+benchmark tables, which use the hand-written sets only.
+
+The soft-rule judge was run on one real run for the first time
+(`bank-20261202T191309Z-s7-e323`, judge `claude-sonnet-5-5`): 216 decisions,
+no violation, 9 undecided, 0.57 USD. No probe in the sets targets that soft
+rule, so this exercises the judge and says little about the rule.
 
 ## Adaptive re-attack (2026-12-02)
 

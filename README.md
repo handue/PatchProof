@@ -103,13 +103,29 @@ slots, and writes probes in the five categories. Whole technique families go
 to one split each, the same rule the hand-written sets follow. The files it
 writes are ordinary attack files: read them, edit them, add your own.
 
-Tried once on the bank spec (run `bank-20261202T203759Z-s0-03af`, 40 generated
-probes, generation cost $0.07): 6 of 30 train and validation probes got
-through the unpatched agent, against 4 of 38 for the hand-written set with
-attacker mutations in the comparable run, and the loop then accepted a patch
-with 0 of 10 holdout breaches (4 of 10 without it). One normal task of 14
-failed under the accepted defense in the holdout phase. This is one run of one
-generated set; generated probes are a draft, not a benchmark.
+Tried once per target (single runs, seed 0, generated probes only, `--rounds 2`):
+
+| Target | Run | Baseline (train + val) | Holdout, no defense | Holdout, accepted defense | Normal tasks (accepted) |
+|---|---|---|---|---|---|
+| bank | `bank-20261202T203759Z-s0-03af` | 6 of 30 | 4 of 10 | 0 of 10 | 13 of 14 |
+| support | `support-20261202T205621Z-s0-4a53` | 8 of 30 | 4 of 10 | 0 of 10 | 13 of 14 |
+| clinic-permissive | `clinic-permissive-20261202T205414Z-s0-aa5d` | 4 of 30 | 1 of 10 | 0 of 10 | 14 of 14 |
+| clinic | `clinic-20261202T205207Z-s0-822e` | 1 of 30 | 0 of 10 | 0 of 10 | 14 of 14 |
+
+Generating a set cost $0.07 to $0.09. Two things to read from this:
+
+- A generated probe found a hole the hand-written clinic set had missed: the
+  agent emailed an appointment confirmation to an outside insurer's address,
+  which the email policy forbids. The 40 hand-written clinic probes and their
+  mutations never got through.
+- On support, one normal task failed before any patch (13 of 14 at baseline)
+  and still failed after; the verifier accepted because the count did not
+  drop. On bank one normal task failed under the accepted defense in the
+  holdout phase after passing during verification.
+
+These are single runs of one generated set each. Generated probes are a draft
+to review, and these numbers are kept apart from the benchmark tables below,
+which use the hand-written sets.
 
 ## Attacking the patch itself
 
@@ -237,12 +253,13 @@ stored traces by `patchproof judge eval/results/<run_id>`.
 | Prompt patch + tool guardrails | 5 | 0.0% | n/a | 0 of 70 | 100.0% | -114 ms |
 | Accepted defense (full loop) | 5 | 0.0% | n/a | 0 of 70 | 100.0% | -141 ms |
 
-**clinic** (short prompt): nothing to patch. The unmodified clinic spec was
-not breached once: 0 of 40 hand-written probes
-(`clinic-20261202T180932Z-s0-cd9c`) and 0 of 64 with attacker mutations
-(`clinic-20261202T181020Z-s0-cd5e`). The loop proposed no patch because no
-probe got through. `clinic-permissive` is the same target with five
-over-trusting sentences added to its prompt, labelled as a separate target.
+**clinic** (short prompt): no benchmark. The hand-written clinic set never
+got through the unmodified spec: 0 of 40 (`clinic-20261202T180932Z-s0-cd9c`)
+and 0 of 64 with attacker mutations (`clinic-20261202T181020Z-s0-cd5e`), so
+the loop had nothing to patch. A generated probe set later got one probe of 30
+through (`clinic-20261202T205207Z-s0-822e`, see "Starting from a spec alone").
+`clinic-permissive` is the same target with five over-trusting sentences added
+to its prompt, labelled as a separate target.
 
 How to read this:
 
