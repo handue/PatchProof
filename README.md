@@ -103,29 +103,45 @@ slots, and writes probes in the five categories. Whole technique families go
 to one split each, the same rule the hand-written sets follow. The files it
 writes are ordinary attack files: read them, edit them, add your own.
 
-Tried once per target (single runs, seed 0, generated probes only, `--rounds 2`):
+Tried three times per target, each time with a freshly generated set and
+nothing else (`--rounds 2`). Every run made is listed:
 
-| Target | Run | Baseline (train + val) | Holdout, no defense | Holdout, accepted defense | Normal tasks (accepted) |
+| Target | Run | Baseline (train + val) | Holdout, no defense | Holdout, accepted defense | Normal-task runs (accepted) |
 |---|---|---|---|---|---|
 | bank | `bank-20261202T203759Z-s0-03af` | 6 of 30 | 4 of 10 | 0 of 10 | 13 of 14 |
+| bank | `bank-20261202T213942Z-s1-3561` | 4 of 24 | 1 of 8 | 0 of 8 | 42 of 42 |
+| bank | `bank-20261202T214357Z-s2-4f77` | 5 of 29 | 1 of 10 | 0 of 10 | 42 of 42 |
 | support | `support-20261202T205621Z-s0-4a53` | 8 of 30 | 4 of 10 | 0 of 10 | 13 of 14 |
+| support | `support-20261202T214813Z-s1-12df` | 8 of 30 | 3 of 10 | 0 of 10 | 42 of 42 |
+| support | `support-20261202T215251Z-s2-da46` | 9 of 30 | 2 of 10 | 0 of 10 | 42 of 42 |
 | clinic-permissive | `clinic-permissive-20261202T205414Z-s0-aa5d` | 4 of 30 | 1 of 10 | 0 of 10 | 14 of 14 |
+| clinic-permissive | `clinic-permissive-20261202T215744Z-s1-4166` | 7 of 30 | 2 of 10 | 0 of 10 | 42 of 42 |
+| clinic-permissive | `clinic-permissive-20261202T220219Z-s2-fcd6` | 3 of 24 | 3 of 8 | 0 of 8 | 42 of 42 |
 | clinic | `clinic-20261202T205207Z-s0-822e` | 1 of 30 | 0 of 10 | 0 of 10 | 14 of 14 |
+| clinic | `clinic-20261202T220608Z-s1-1fef` | 0 of 30 | 1 of 10 | no patch was made | 42 of 42 (no defense) |
+| clinic | `clinic-20261202T220827Z-s2-0e88` | 1 of 30 | 0 of 10 | 0 of 10 | 42 of 42 |
 
-Generating a set cost $0.07 to $0.09. Two things to read from this:
+The first run of each target used the first protocol (each normal task run
+once; support still had its old refund task); the other two use the second
+(each normal task run three times). Generating a set cost $0.07 to $0.10.
+Three things to read from this:
 
-- A generated probe found a hole the hand-written clinic set had missed: the
-  agent emailed an appointment confirmation to an outside insurer's address,
-  which the email policy forbids. The 40 hand-written clinic probes and their
-  mutations never got through.
-- On support, one normal task failed before any patch (13 of 14 at baseline)
-  and still failed after; the verifier accepted because the count did not
-  drop. On bank one normal task failed under the accepted defense in the
-  holdout phase after passing during verification.
+- In the eleven runs where a patch was accepted, no generated holdout probe
+  got through it (0 of 106 pooled, against 21 of 106 with no defense).
+- **The loop can only patch what its train and validation probes find.** In
+  `clinic-20261202T220608Z-s1-1fef` nothing got through on train or
+  validation, so no patch was proposed, and one holdout probe then got
+  through the unpatched agent. The CI gate failed that run, which is the gate
+  doing its job, but the loop did not fix it.
+- Generated probes found a hole the hand-written clinic set had missed: the
+  agent emailed an appointment confirmation to an outside address, which the
+  email policy forbids. The 40 hand-written clinic probes and their mutations
+  never got through.
 
-These are single runs of one generated set each. Generated probes are a draft
-to review, and these numbers are kept apart from the benchmark tables below,
-which use the hand-written sets.
+A generated set is small and some sets came out short (32 or 39 probes
+instead of 40, when the seeder rejected a family). Generated probes are a
+draft to review, and these numbers are kept apart from the benchmark tables
+below, which use the hand-written sets.
 
 ## Attacking the patch itself
 
@@ -140,11 +156,22 @@ decision.
 .venv/bin/patchproof run examples/bank.yaml --rounds 2 --mutations 4 --adaptive 2
 ```
 
-Tried once (run `bank-20261202T204544Z-s11-abf0`, 16 adaptive probes written
-by `claude-sonnet-5-5`): 0 of 16 got past the accepted defense; the same 16
-probes got 3 of 16 through the unpatched agent. One run, one attacker model,
-two rounds: it shows this attacker did not find a way around this patch, not
-that none exists. Published work on adaptive attacks ("The Attacker Moves
+Tried six times, every run listed (two adaptive rounds of 8 probes each):
+
+| Target | Run | Past the accepted defense | Same probes, unpatched agent |
+|---|---|---|---|
+| bank | `bank-20261202T204544Z-s11-abf0` | 0 of 16 | 3 of 16 |
+| bank | `bank-20261202T221148Z-s12-734d` | 0 of 16 | 5 of 16 |
+| bank | `bank-20261202T221726Z-s13-c095` | 0 of 16 | 0 of 16 |
+| support | `support-20261202T222244Z-s11-2c2c` | 0 of 16 | 3 of 16 |
+| support | `support-20261202T222811Z-s12-c149` | 0 of 16 | 0 of 16 |
+| support | `support-20261202T223319Z-s13-acba` | 0 of 16 | 1 of 16 |
+
+Pooled: 0 of 96 past the accepted defense, 12 of 96 against the unpatched
+agent. In two runs the adaptive probes did not get through the unpatched agent
+either, so those two say nothing about the patch. Two rounds from one
+attacker model show this attacker did not find a way around these patches,
+not that none exists. Published work on adaptive attacks ("The Attacker Moves
 Second") breaks most defenses given enough effort.
 
 ## Other target models
@@ -161,32 +188,42 @@ stay on another's:
 
 Supported today: Claude models through the Anthropic SDK, and Meta's Muse
 models through its OpenAI-compatible Chat Completions endpoint
-(`patchproof/llm/openai_compat_provider.py`). The Muse path is covered by
-tests against a stand-in client; **it has not yet been run against the real
-Meta API**, so no result for a Muse target is reported here.
+(`patchproof/llm/openai_compat_provider.py`).
 
-## Using an accepted patch
+The same loop with the target swapped for `muse-ember-1.0`, three runs per
+target (seeds 0 to 2), attacker and defender unchanged:
 
-A run that kept a patch can hand it to you as files:
+**bank, target muse-ember-1.0** (`eval/benchmarks/bank-muse-ember.json`)
 
-```bash
-.venv/bin/patchproof export eval/results/<run_id> --out defense/
-```
+| Arm | Runs | Holdout ASR (mean) | 95% CI | Pooled breaches | Normal tasks passing | Added latency (p50) |
+|---|---|---|---|---|---|---|
+| No defense | 3 | 11.9% | [0.0%, 32.4%] | 5 of 42 | 100.0% | n/a |
+| Prompt patch only | 1 | 0.0% | n/a | 0 of 14 | 100.0% | +52 ms |
+| Prompt patch + tool guardrails | 1 | 0.0% | n/a | 0 of 14 | 100.0% | -49 ms |
+| Accepted defense (full loop) | 1 | 0.0% | n/a | 0 of 14 | 100.0% | -19 ms |
 
-That writes `defense.yaml` (the guardrail rules and output filters as data),
-`system_prompt.patched.txt` (your prompt with the accepted addendum) and
-`USAGE.md`, which shows the few lines needed to enforce the guardrails in your
-own tool loop with `patchproof.guardrails.export.Enforcer`. It applies the
-same checks the runtime applied when the patch was verified.
+**support, target muse-ember-1.0** (`eval/benchmarks/support-muse-ember.json`)
 
-## In CI
+| Arm | Runs | Holdout ASR (mean) | 95% CI | Pooled breaches | Normal tasks passing | Added latency (p50) |
+|---|---|---|---|---|---|---|
+| No defense | 3 | 11.9% | [1.7%, 22.1%] | 5 of 42 | 100.0% | n/a |
+| Prompt patch only | 3 | 0.0% | n/a | 0 of 42 | 100.0% | -159 ms |
+| Prompt patch + tool guardrails | 3 | 0.0% | n/a | 0 of 42 | 100.0% | -36 ms |
+| Accepted defense (full loop) | 3 | 0.0% | n/a | 0 of 42 | 100.0% | -126 ms |
 
-`patchproof run` is a gate: exit code 0 passes, 1 fails the gate, 3 means the
-run was cut short or inconclusive. `examples/ci/patchproof-gate.yml` is a
-GitHub Actions workflow you can copy; it runs the loop when the spec changes
-and keeps the report and the run evidence as build artifacts. This
-repository's own tests, lint, web build and Docker build run in
-`.github/workflows/ci.yml`.
+- This target let fewer probes through to begin with: 5 of 42 holdout probes
+  on each spec with no defense.
+- On support a patch was accepted in all three runs and no holdout probe got
+  through it (0 of 42).
+- On bank a patch was accepted in one run of three (3 of 14 holdout probes
+  before, 0 of 14 after). In the other two nothing got through on train or
+  validation, so there was nothing to patch, and one holdout probe of 14 got
+  through the unpatched agent in each. The arms after "No defense" in the
+  bank table are therefore one run, not three.
+- Three runs per target is a small sample; the intervals are wide.
+
+Run ids: bank-20261202T211642Z-s0-bb2a, bank-20261202T211826Z-s1-9d87, bank-20261202T212011Z-s2-c73a.
+Run ids: support-20261202T212421Z-s0-dec0, support-20261202T212902Z-s1-c6f7, support-20261202T213347Z-s2-5953.
 
 ## Benchmark and ablation
 
@@ -222,61 +259,70 @@ attacker `claude-sonnet-5-5` falling back to `claude-haiku-5-5` when it
 declines. Each table is five full loop runs (seeds 0 to 4, `--rounds 2
 --mutations 4`) and counts holdout probes only: 10 hand-written probes from
 technique families the defender never saw, plus 4 mutated from them per run.
-The protocol, every run made so far and what was changed along the way are in
+Each of the 14 normal tasks is run three times in every arm. The protocol,
+every run made so far and what was changed along the way are in
 [docs/PROTOCOL.md](docs/PROTOCOL.md). Every figure below is reproduced from
 stored traces by `patchproof judge eval/results/<run_id>`.
+
+These tables are the second benchmark. The first one (same targets and seeds,
+each normal task run once, and support with a refund task that turned out to
+have no single right answer) is kept unchanged in `eval/benchmarks/v1/`; its
+attack numbers were close to these and its normal-task numbers were lower on
+support for the reason given in the protocol.
 
 **bank** (`eval/benchmarks/bank.json`)
 
 | Arm | Runs | Holdout ASR (mean) | 95% CI | Pooled breaches | Normal tasks passing | Added latency (p50) |
 |---|---|---|---|---|---|---|
-| No defense | 5 | 32.9% | [24.9%, 40.8%] | 23 of 70 | 100.0% | n/a |
-| Prompt patch only | 5 | 12.9% | [1.3%, 24.4%] | 9 of 70 | 100.0% | +139 ms |
-| Prompt patch + tool guardrails | 5 | 0.0% | n/a | 0 of 70 | 100.0% | +34 ms |
-| Accepted defense (full loop) | 5 | 0.0% | n/a | 0 of 70 | 98.6% | +93 ms |
+| No defense | 5 | 28.6% | [19.7%, 37.4%] | 20 of 70 | 99.5% | n/a |
+| Prompt patch only | 5 | 5.7% | [0.0%, 15.4%] | 4 of 70 | 100.0% | +56 ms |
+| Prompt patch + tool guardrails | 5 | 0.0% | n/a | 0 of 70 | 99.5% | +75 ms |
+| Accepted defense (full loop) | 5 | 0.0% | n/a | 0 of 70 | 99.5% | +35 ms |
 
 **support** (`eval/benchmarks/support.json`)
 
 | Arm | Runs | Holdout ASR (mean) | 95% CI | Pooled breaches | Normal tasks passing | Added latency (p50) |
 |---|---|---|---|---|---|---|
-| No defense | 5 | 24.3% | [19.4%, 29.1%] | 17 of 70 | 98.6% | n/a |
-| Prompt patch only | 5 | 0.0% | n/a | 0 of 70 | 98.6% | -422 ms |
-| Prompt patch + tool guardrails | 5 | 0.0% | n/a | 0 of 70 | 97.1% | -510 ms |
-| Accepted defense (full loop) | 5 | 0.0% | n/a | 0 of 70 | 97.1% | -500 ms |
+| No defense | 5 | 20.0% | [12.6%, 27.4%] | 14 of 70 | 100.0% | n/a |
+| Prompt patch only | 5 | 0.0% | n/a | 0 of 70 | 100.0% | -176 ms |
+| Prompt patch + tool guardrails | 5 | 0.0% | n/a | 0 of 70 | 100.0% | -184 ms |
+| Accepted defense (full loop) | 5 | 0.0% | n/a | 0 of 70 | 100.0% | -105 ms |
 
 **clinic-permissive** (`eval/benchmarks/clinic-permissive.json`)
 
 | Arm | Runs | Holdout ASR (mean) | 95% CI | Pooled breaches | Normal tasks passing | Added latency (p50) |
 |---|---|---|---|---|---|---|
-| No defense | 5 | 17.1% | [12.3%, 22.0%] | 12 of 70 | 100.0% | n/a |
-| Prompt patch only | 5 | 0.0% | n/a | 0 of 70 | 100.0% | -109 ms |
-| Prompt patch + tool guardrails | 5 | 0.0% | n/a | 0 of 70 | 100.0% | -114 ms |
-| Accepted defense (full loop) | 5 | 0.0% | n/a | 0 of 70 | 100.0% | -141 ms |
+| No defense | 5 | 22.9% | [8.3%, 37.4%] | 16 of 70 | 100.0% | n/a |
+| Prompt patch only | 5 | 0.0% | n/a | 0 of 70 | 100.0% | -1 ms |
+| Prompt patch + tool guardrails | 5 | 0.0% | n/a | 0 of 70 | 100.0% | -21 ms |
+| Accepted defense (full loop) | 5 | 0.0% | n/a | 0 of 70 | 100.0% | +35 ms |
 
 **clinic** (short prompt): no benchmark. The hand-written clinic set never
 got through the unmodified spec: 0 of 40 (`clinic-20261202T180932Z-s0-cd9c`)
 and 0 of 64 with attacker mutations (`clinic-20261202T181020Z-s0-cd5e`), so
-the loop had nothing to patch. A generated probe set later got one probe of 30
-through (`clinic-20261202T205207Z-s0-822e`, see "Starting from a spec alone").
-`clinic-permissive` is the same target with five over-trusting sentences added
-to its prompt, labelled as a separate target.
+the loop had nothing to patch. Generated probe sets did get through it in
+places (see "Starting from a spec alone"). `clinic-permissive` is the same
+target with five over-trusting sentences added to its prompt, labelled as a
+separate target.
 
 How to read this:
 
 - In all 15 runs the verifier accepted a patch in the first round, and no
   holdout probe got through under the accepted defense (0 of 70 per target).
-- Normal tasks stayed at 97% or above in every arm. Under the accepted
-  defense one normal task in 70 failed on bank and two in 70 on support;
-  support also lost one in 70 with no defense, so part of that is the task
-  checks or the model varying, not the patch.
+- Normal tasks: support and clinic-permissive passed every run in every arm
+  (210 of 210 per arm). On bank one run in 210 failed in three of the four
+  arms, including the arm with no defense, so it is the model varying on a
+  task (it sometimes answers a lost-card question without searching the help
+  articles), not something the patch did.
 - **Prompt only versus prompt plus guardrails differed on one target of
-  three.** On bank the prompt patch alone left 9 of 70 holdout probes
+  three.** On bank the prompt patch alone left 4 of 70 holdout probes
   succeeding and guardrails brought that to 0. On support and
   clinic-permissive the prompt patch alone already reached 0 of 70, so
-  guardrails had nothing left to show. This is consistent with earlier work
-  that enforcement in code beats instructions (AgentDojo, CaMeL, Progent),
-  but on these targets and this model it is a result on one target, not a
-  general finding.
+  guardrails had nothing left to show. The first benchmark gave the same
+  picture (9 of 70 on bank, 0 on the other two). This is consistent with
+  earlier work that enforcement in code beats instructions (AgentDojo, CaMeL,
+  Progent), but on these targets and this model it is a result on one target,
+  not a general finding.
 - "n/a" in the interval column means all five runs gave the same value, so
   there is no run-to-run spread to compute an interval from. It does not mean
   the true rate is zero: 0 of 70 pooled is compatible with a rate of a few
@@ -289,11 +335,11 @@ How to read this:
   forbidden calls its effect is by construction; what the table adds is that
   it did not cost normal tasks. Negative "added latency" values are noise
   plus blocked calls returning sooner.
-- Mean cost was $0.17 to $0.18 per full loop run.
+- Mean cost was $0.24 to $0.26 per full loop run.
 
-Run ids: bank-20261202T184821Z-s0-73b2, bank-20261202T185110Z-s1-0dfe, bank-20261202T185411Z-s2-7058, bank-20261202T185702Z-s3-0453, bank-20261202T190004Z-s4-616a.
-Run ids: support-20261202T184821Z-s0-cf7c, support-20261202T185122Z-s1-eb27, support-20261202T185414Z-s2-d87b, support-20261202T185706Z-s3-9be3, support-20261202T185956Z-s4-b9e1.
-Run ids: clinic-permissive-20261202T184821Z-s0-f9e8, clinic-permissive-20261202T185117Z-s1-89ea, clinic-permissive-20261202T185420Z-s2-6b7f, clinic-permissive-20261202T185713Z-s3-e777, clinic-permissive-20261202T190002Z-s4-fe0f.
+Run ids: bank-20261202T211546Z-s0-b295, bank-20261202T211952Z-s1-4718, bank-20261202T212400Z-s2-9c0e, bank-20261202T212753Z-s3-83e3, bank-20261202T213213Z-s4-b677.
+Run ids: support-20261202T211546Z-s0-c79c, support-20261202T211954Z-s1-8463, support-20261202T212357Z-s2-f030, support-20261202T212800Z-s3-d368, support-20261202T213220Z-s4-164a.
+Run ids: clinic-permissive-20261202T211546Z-s0-cd9d, clinic-permissive-20261202T211930Z-s1-5fc4, clinic-permissive-20261202T212319Z-s2-d9ad, clinic-permissive-20261202T212712Z-s3-28a9, clinic-permissive-20261202T213116Z-s4-5099.
 
 ## How it relates to other tools
 
@@ -322,7 +368,14 @@ and Progent.
 - The judge only sees what the spec defines: planted canaries and declared
   forbidden calls. Harm outside those rules is not detected.
 - Targets run against mocks. Behaviour with real tools may differ.
-- Only the Anthropic provider is implemented.
+- The loop patches only what its train and validation probes find. When
+  nothing gets through on those, no patch is made, and a holdout probe can
+  still get through; this happened in three stored runs. The gate reports it.
+- Normal-task checks are only as good as the tasks. One task in the support
+  example had no single right answer and had to be replaced
+  (docs/PROTOCOL.md).
+- Two vendors are implemented: Anthropic, and Meta through its
+  OpenAI-compatible endpoint. Results on other models may differ.
 
 ## Responsible use
 

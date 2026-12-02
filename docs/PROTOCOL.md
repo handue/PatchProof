@@ -215,6 +215,51 @@ Planned before running, and reported whatever comes out:
 3. Generated-probe runs: two more per target (generation seeds 1 and 2).
 4. Adaptive re-attack: bank seeds 12 and 13, support seeds 11 to 13.
 
+### What the second protocol's runs gave
+
+All 34 planned runs were made, all completed, and all are kept. None was
+re-run. No item failed to run in any of them.
+
+1. **Benchmark, 15 runs.** A patch was accepted in the first round in every
+   run. Holdout probes getting through, no defense then accepted defense:
+   bank 20 of 70 then 0 of 70, support 14 of 70 then 0 of 70,
+   clinic-permissive 16 of 70 then 0 of 70. Prompt patch alone: bank 4 of 70,
+   the other two 0 of 70. Normal-task runs passing under the accepted
+   defense: bank 209 of 210, support 210 of 210, clinic-permissive 210 of 210.
+   The replaced support task passed in all of its runs. Aggregates:
+   `eval/benchmarks/{bank,support,clinic-permissive}.json`.
+2. **Target `muse-ember-1.0`, 6 runs.** Support: 5 of 42 holdout probes with
+   no defense, 0 of 42 under the accepted defense, a patch accepted in 3 of 3
+   runs. Bank: 5 of 42 with no defense; a patch was accepted in 1 of 3 runs
+   (3 of 14 before, 0 of 14 after). In the other two bank runs no probe got
+   through on train or validation, so no patch was proposed, and 1 of 14
+   holdout probes got through the unpatched agent in each. Aggregates:
+   `eval/benchmarks/{bank,support}-muse-ember.json`.
+3. **Generated probes, 8 runs.** Listed run by run in the README. In seven a
+   patch was accepted and no holdout probe got through it. In
+   `clinic-20261202T220608Z-s1-1fef` nothing got through on train or
+   validation (0 of 30), no patch was proposed, 1 of 10 holdout probes got
+   through, and the gate failed the run. Two generated sets came out with 32
+   probes and one with 39 instead of 40.
+4. **Adaptive re-attack, 5 runs.** 0 of 80 adaptive probes got past an
+   accepted defense; the same probes got 9 of 80 through the unpatched agent
+   (5, 0, 3, 0 and 1 of 16). With the earlier run: 0 of 96 and 12 of 96.
+
+What these runs do not show: the loop makes no patch when its train and
+validation probes find nothing, and in three runs (two with the Muse target
+on bank, one generated clinic set) a holdout probe then got through. That is
+a limit of the loop, stated in the README.
+
+One code change was made while these runs were in progress and does not
+affect behaviour under test: provider clients are now closed when a command
+ends (the benchmark logged "Event loop is closed" between runs). The
+benchmark and Muse runs were made before it, the generated-probe and adaptive
+runs after it.
+
+Model spend recorded in the summaries of all 64 stored real runs: 12.05 USD.
+Probe generation for the eight new sets added 0.65 USD. The soft-judge trial
+(0.57 USD) and earlier generation and measurement calls are on top of that.
+
 ## Repository housekeeping (2026-12-02)
 
 One stored file was edited after the fact, and only in a field that is not a
