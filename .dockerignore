@@ -1,0 +1,23 @@
+.git
+.venv
+.env
+.env.*
+!.env.example
+.data
+.cache
+.claude
+.impeccable
+.pytest_cache
+.ruff_cache
+**/__pycache__
+*.egg-info
+*.sqlite
+*.sqlite-journal
+.DS_Store
+patchproof_handoff.zip
+docs
+tests
+web/node_modules
+web/dist
+# Runs from the offline fake provider are synthetic and never ship.
+eval/results/_synthetic
