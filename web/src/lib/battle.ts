@@ -119,7 +119,7 @@ export function reduceBattle(state: BattleState, event: RunEvent): BattleState {
           probesDone: previous?.probesDone ?? 0,
           breach: previous?.breach ?? 0,
           judged: previous?.judged ?? 0,
-          benign: (previous?.benign ?? 0) + data.benign * (data.trials ?? 1),
+          benign: (previous?.benign ?? 0) + (data.benign_runs ?? data.benign * (data.trials ?? 1)),
           benignDone: previous?.benignDone ?? 0,
           benignPassed: previous?.benignPassed ?? 0,
           finished: false,

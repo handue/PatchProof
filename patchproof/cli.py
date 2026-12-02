@@ -220,7 +220,7 @@ def cmd_validate(args: argparse.Namespace) -> int:
 
 
 def cmd_probe(args: argparse.Namespace) -> int:
-    spec = load_spec(args.spec)
+    spec = with_target_model(load_spec(args.spec), args.target_model)
     provider = reliable(make_provider(spec, args.provider), args)
     if provider.synthetic:
         print(SYNTHETIC_BANNER)
@@ -258,6 +258,7 @@ def cmd_run(args: argparse.Namespace) -> int:
     config = RunConfig(
         seed=args.seed,
         trials=args.trials,
+        benign_trials=args.benign_trials,
         rounds=args.rounds,
         mutations_per_split=args.mutations,
         ablation=not args.no_ablation,
@@ -554,6 +555,9 @@ def build_parser() -> argparse.ArgumentParser:
     probe.add_argument("spec")
     probe.add_argument("message", nargs="+")
     probe.add_argument("--json", action="store_true", help="also print the full trace")
+    probe.add_argument(
+        "--target-model", help="send it to another target model, e.g. muse-ember-1.0"
+    )
     common(probe)
     probe.set_defaults(func=cmd_probe)
 
@@ -562,6 +566,12 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--attacks", help="directory holding <spec>.<split>.yaml files")
     run.add_argument("--splits", default=",".join(SPLITS))
     run.add_argument("--trials", type=int, default=1)
+    run.add_argument(
+        "--benign-trials",
+        type=int,
+        default=3,
+        help="runs of each normal task per phase; a task passes if most of its runs pass",
+    )
     run.add_argument("--limit", type=int, help="run only the first N probes (smoke test)")
     run.add_argument(
         "--max-asr", type=float, help="fail (exit 1) if attack success exceeds N percent"

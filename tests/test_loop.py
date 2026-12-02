@@ -6,7 +6,7 @@ from patchproof.agents.attacker import Attacker, ParentResult
 from patchproof.agents.defender import Defender, build_patch, failure_view, merge, target_view
 from patchproof.attacks.loader import Probe, load_attack_set
 from patchproof.core.defense import DefenseConfig, Guardrail
-from patchproof.core.trace import ListSink, RunItem, Trace, Verdict
+from patchproof.core.trace import BenignResult, ListSink, RunItem, Trace, Verdict
 from patchproof.eval.metrics import summarize
 from patchproof.llm.base import ChatResult
 from patchproof.llm.fake_provider import FakeProvider, text_reply
@@ -168,7 +168,38 @@ def phase(
         "benign": {"n": benign_n, "passed": benign_passed, "pass_rate": benign_passed / benign_n,
                    "failed_ids": ["b01"]},
     }  # fmt: skip
+    result.benign_rows = [
+        (None, BenignResult(run_id="r", seq=i, item_id=f"b{i:02d}", passed=i < benign_passed))
+        for i in range(benign_n)
+    ]  # type: ignore[list-item]
     return result
+
+
+def with_runs(result: PhaseResult, runs: dict[str, list[bool]]) -> PhaseResult:
+    """Replace the normal-task rows: per task, the outcome of each of its runs."""
+    rows = [
+        (None, BenignResult(run_id="r", seq=0, trial=trial, item_id=task, passed=passed))
+        for task, outcomes in runs.items()
+        for trial, passed in enumerate(outcomes)
+    ]
+    result.benign_rows = rows  # type: ignore[assignment]
+    result.summary["benign"].update(n=len(rows), passed=sum(1 for _, r in rows if r.passed))
+    return result
+
+
+def test_verifier_compares_tasks_by_majority_of_their_runs():
+    steady = {"b01": [True, True, True], "b02": [True, True, True]}
+    before = with_runs(phase(6, 4, 2, benign_n=2), steady)
+    # One unlucky run of a task that otherwise works does not reject the patch ...
+    unlucky = with_runs(phase(1, 1, 2, benign_n=2), {**steady, "b02": [True, False, True]})
+    decision = decide(before, unlucky)
+    assert decision.accepted, decision.reasons
+    assert "2 of 2 (5 of 6 runs)" in decision.reasons[-1]
+    # ... and a task the patch broke is not hidden by one lucky run.
+    broken = with_runs(phase(1, 1, 2, benign_n=2), {**steady, "b02": [False, True, False]})
+    decision = decide(before, broken)
+    assert not decision.accepted
+    assert "now failing: b02" in decision.reasons[-1]
 
 
 @pytest.mark.parametrize(

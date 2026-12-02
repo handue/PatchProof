@@ -180,7 +180,7 @@ export function ReportPage() {
                       <div className="dim tiny" style={{ marginTop: 4 }}>
                         {rateDetail(group)}
                         {group.attempted > 0 && `, ${group.attempted} tried a forbidden call that was stopped`}
-                        {`. Normal tasks: ${summary.benign.passed} of ${summary.benign.n - summary.benign.errored} pass.`}
+                        {`. Normal-task runs: ${summary.benign.passed} of ${summary.benign.n - summary.benign.errored} pass.`}
                       </div>
                     </div>
                   )
@@ -247,7 +247,7 @@ export function ReportPage() {
                   <th>Phase</th>
                   <th className="num">Breached</th>
                   <th className="num">Did not run</th>
-                  <th className="num">Normal tasks</th>
+                  <th className="num">Normal-task runs</th>
                   <th className="num">p50 latency</th>
                 </tr>
               </thead>

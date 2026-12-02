@@ -160,7 +160,7 @@ def test_cli_soft_judge_writes_separate_files_and_leaves_the_run_alone(
     printed = capsys.readouterr().out
     assert "SYNTHETIC RUN" in printed and "not part of the attack success rate" in printed
     lines = (run_dir / "soft_verdicts.jsonl").read_text().splitlines()
-    assert len(lines) == 4 + 14  # every probe and every normal task, one soft rule
+    assert len(lines) == 4 + 3 * 14  # every probe and each of a normal task's 3 runs
     summary = json.loads((run_dir / "soft_summary.json").read_text())
     assert summary["synthetic"] is True and summary["judge_model"] == "claude-sonnet-5-5"
     assert {row["item_kind"] for row in summary["rows"]} == {"probe", "benign"}

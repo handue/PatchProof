@@ -259,6 +259,7 @@ class RunManager:
         config = RunConfig(
             seed=bounded("seed", 0, 10**6),
             trials=max(1, bounded("trials", 1, settings.max_trials)),
+            benign_trials=max(1, bounded("benign_trials", 3, settings.max_trials)),
             rounds=bounded("rounds", 2, settings.max_rounds),
             mutations_per_split=bounded("mutations", 0, settings.max_mutations),
             ablation=bool(request.get("ablation", True)),

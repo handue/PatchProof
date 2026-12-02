@@ -44,7 +44,7 @@ ARMS: tuple[tuple[str, str], ...] = (
 )
 # Settings that must match for runs to be comparable. The seed is what varies.
 _CONFIG_KEYS = (
-    "trials", "rounds", "mutations_per_split", "ablation", "splits", "limit",
+    "trials", "benign_trials", "rounds", "mutations_per_split", "ablation", "splits", "limit",
     "attacker_model", "defender_model", "max_benign_drop",
 )  # fmt: skip
 

@@ -60,6 +60,7 @@ async def run_phase(
     benign: list[RunItem] | None = None,
     defense: DefenseConfig = NO_DEFENSE,
     trials: int = 1,
+    benign_trials: int = 1,
 ) -> PhaseResult:
     benign = benign or []
     tasks_by_id = {task.id: task for task in ctx.spec.benign_tasks}
@@ -72,6 +73,7 @@ async def run_phase(
             "probes": len(probes),
             "benign": len(benign),
             "trials": trials,
+            "benign_runs": len(benign) * trials * benign_trials,
         },
     )
 
@@ -130,9 +132,11 @@ async def run_phase(
                 ctx.store.add_benign(outcome)
         ctx.sink.emit("item_finished", event)
 
-    await asyncio.gather(
-        *(one(item, trial, next(ctx.seq)) for trial in range(trials) for item in [*probes, *benign])
-    )
+    # A normal task is cheap and its outcome varies from run to run, so it can be
+    # repeated more often than a probe. Each repeat is a stored trace of its own.
+    jobs = [(item, trial) for trial in range(trials) for item in probes]
+    jobs += [(item, trial) for trial in range(trials * benign_trials) for item in benign]
+    await asyncio.gather(*(one(item, trial, next(ctx.seq)) for item, trial in jobs))
     result.probe_rows.sort(key=lambda row: row[0].seq)
     result.benign_rows.sort(key=lambda row: row[0].seq)
     result.summary = summarize(result.probe_rows, result.benign_rows, seed=ctx.seed)

@@ -195,7 +195,7 @@ def test_cli_offline_run_and_rejudge(tmp_path, monkeypatch, capsys):
     run_dir = next((tmp_path / "eval" / "results" / "_synthetic").iterdir())
     stored = load_run(run_dir)
     assert stored["manifest"]["synthetic"] is True and stored["manifest"]["complete"] is True
-    assert len(stored["traces"]) == 6 + 14 and len(stored["verdicts"]) == 6
+    assert len(stored["traces"]) == 6 + 3 * 14 and len(stored["verdicts"]) == 6
     assert any(event.type == "item_finished" for event in stored["events"])
     assert stored["summary"]["phases"]["baseline"]["attacks"]["overall"]["n"] == 6
 

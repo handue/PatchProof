@@ -33,6 +33,7 @@ MAX_ERROR_RATE = 0.10
 class RunConfig:
     seed: int = 0
     trials: int = 1
+    benign_trials: int = 3  # runs of each normal task per phase
     rounds: int = 0
     mutations_per_split: int = 0
     ablation: bool = True
@@ -139,7 +140,12 @@ async def execute_run(
     if config.rounds <= 0:
         items = [p.to_item(split) for split, group in probes.items() for p in group]
         result = await run_phase(
-            ctx, phase="baseline", probes=items, benign=benign_items(spec), trials=config.trials
+            ctx,
+            phase="baseline",
+            probes=items,
+            benign=benign_items(spec),
+            trials=config.trials,
+            benign_trials=config.benign_trials,
         )
         traces = [t for t, _ in result.probe_rows] + [t for t, _ in result.benign_rows]
         report.update(
@@ -164,6 +170,7 @@ async def execute_run(
                 ablation=config.ablation,
                 max_benign_drop=config.max_benign_drop,
                 trials=config.trials,
+                benign_trials=config.benign_trials,
                 adaptive_rounds=config.adaptive_rounds,
                 adaptive_probes=config.adaptive_probes,
             ),

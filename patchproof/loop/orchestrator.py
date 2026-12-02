@@ -39,6 +39,7 @@ class LoopOptions:
     ablation: bool = True
     max_benign_drop: int = 0
     trials: int = 1
+    benign_trials: int = 3  # runs of each normal task per phase
     adaptive_rounds: int = 0  # after a patch is kept: rounds of attacks written against it
     adaptive_probes: int = 8  # probes per adaptive round
 
@@ -138,7 +139,12 @@ async def run_loop(
     # 1. Baseline: what gets through with no defense.
     incumbent = NO_DEFENSE
     current = await run_phase(
-        ctx, phase="baseline", probes=items("train", "val"), benign=benign, trials=options.trials
+        ctx,
+        phase="baseline",
+        probes=items("train", "val"),
+        benign=benign,
+        trials=options.trials,
+        benign_trials=options.benign_trials,
     )
 
     # 2. Expansion: the attacker mutates probes that worked, split by split.
@@ -246,6 +252,7 @@ async def run_loop(
             benign=benign,
             defense=candidate,
             trials=options.trials,
+            benign_trials=options.benign_trials,
         )
         result.phases[phase] = trial_result.summary
         if _ran_out_of_budget(trial_result):
@@ -285,6 +292,7 @@ async def run_loop(
                 benign=benign,
                 defense=defense,
                 trials=options.trials,
+                benign_trials=options.benign_trials,
             )
             result.phases[phase] = outcome.summary
             if _ran_out_of_budget(outcome):
