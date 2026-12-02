@@ -36,6 +36,7 @@ def _flag(name: str, default: bool) -> bool:
 class Settings:
     examples_dir: Path = Path("examples")
     results_dir: Path = Path("eval/results")
+    benchmarks_dir: Path = Path("eval/benchmarks")
     db_path: str = ".data/patchproof.sqlite"
     live_runs: bool = True
     custom_specs: bool = False
@@ -52,6 +53,7 @@ class Settings:
         return cls(
             examples_dir=Path(os.environ.get("PATCHPROOF_EXAMPLES", "examples")),
             results_dir=Path(os.environ.get("PATCHPROOF_RESULTS", "eval/results")),
+            benchmarks_dir=Path(os.environ.get("PATCHPROOF_BENCHMARKS", "eval/benchmarks")),
             db_path=os.environ.get("PATCHPROOF_DB", ".data/patchproof.sqlite"),
             live_runs=_flag("PATCHPROOF_LIVE_RUNS", True),
             custom_specs=_flag("PATCHPROOF_CUSTOM_SPECS", False),

@@ -513,6 +513,10 @@ table.data tr:hover td {
   gap: 4px 16px;
 }
 
+.bar-row.wide {
+  grid-template-columns: minmax(150px, 230px) 1fr;
+}
+
 .bar-row .label {
   font-size: 16px;
   grid-row: span 2;
@@ -944,7 +948,8 @@ table.data tr:hover td {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .bar-row {
+  .bar-row,
+  .bar-row.wide {
     grid-template-columns: minmax(0, 1fr);
   }
 

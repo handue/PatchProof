@@ -140,6 +140,7 @@ export interface RunListItem {
   synthetic: boolean
   source: 'live' | 'stored'
   error: string | null
+  spec_sha256: string | null
   headline?: {
     baseline_asr: number | null
     final_phase: string | null
@@ -273,6 +274,26 @@ export interface Example extends SpecSummary {
   yaml: string
 }
 
+export interface BenchmarkArm {
+  label: string
+  runs: number
+  asr_mean: number | null
+  asr_ci95: [number, number] | null
+  pooled: { breach: number; judged: number; asr: number | null }
+  benign_pass_mean: number | null
+  per_run: { run_id: string; breach: number; judged: number; asr: number | null }[]
+}
+
+export interface Benchmark {
+  spec: string
+  synthetic: boolean
+  run_ids: string[]
+  runs_with_accepted_patch: number
+  arms: Record<string, BenchmarkArm>
+  cost_usd: { total: number | null; mean_per_run: number | null }
+  comparable_on: { model: { name: string }; config: { rounds: number; mutations_per_split: number } }
+}
+
 export interface ServerConfig {
   live_runs: boolean
   custom_specs: boolean
@@ -313,6 +334,7 @@ export const api = {
   examples: () => request<Example[]>('/api/examples'),
   validate: (yaml: string) =>
     request<{ valid: boolean; error?: string; summary?: SpecSummary }>('/api/specs/validate', post({ yaml })),
+  benchmarks: () => request<Benchmark[]>('/api/benchmarks'),
   runs: () => request<RunListItem[]>('/api/runs'),
   run: (id: string) => request<RunDetail>(`/api/runs/${id}`),
   start: (body: Record<string, unknown>) => request<{ run_id: string }>('/api/runs', post(body)),

@@ -4,6 +4,7 @@ import { Link, NavLink, Route, Routes } from 'react-router-dom'
 import { About } from './pages/About'
 import { Battle } from './pages/Battle'
 import { ReportPage } from './pages/Report'
+import { Results } from './pages/Results'
 import { Runs } from './pages/Runs'
 import { Setup } from './pages/Setup'
 import { TracePage } from './pages/Trace'
@@ -59,11 +60,13 @@ export function App() {
         <NavLink to="/" end>
           New run
         </NavLink>
+        <NavLink to="/results">Results</NavLink>
         <NavLink to="/runs">Runs</NavLink>
         <NavLink to="/about">How it works</NavLink>
       </nav>
       <Routes>
         <Route path="/" element={<Setup />} />
+        <Route path="/results" element={<Results />} />
         <Route path="/runs" element={<Runs />} />
         <Route path="/runs/:runId" element={<Battle />} />
         <Route path="/runs/:runId/report" element={<ReportPage />} />

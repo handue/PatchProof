@@ -135,6 +135,8 @@ class Database:
             "synthetic": bool(row["synthetic"]),
             "source": row["source"],
             "error": row["error"],
+            # Two runs are of the same target only if the spec text was the same.
+            "spec_sha256": (json.loads(row["manifest"]).get("spec") or {}).get("sha256"),
         }
         if full:
             run["manifest"] = json.loads(row["manifest"])

@@ -3,6 +3,7 @@
     GET  /api/config                     what this deployment allows
     GET  /api/examples                   gallery specs with a parsed summary
     POST /api/specs/validate             parse a pasted spec, return summary or errors
+    GET  /api/benchmarks                 aggregates over repeated runs
     GET  /api/runs                       run history
     POST /api/runs                       start a run (subject to the limits in Settings)
     GET  /api/runs/{id}                  manifest and report
@@ -93,6 +94,19 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
                 "summary": summarize_spec(spec, example.attack_set if example else None),
             }
         )
+
+    @app.get("/api/benchmarks")
+    def benchmarks() -> list[dict[str, Any]]:
+        """Aggregates over repeated runs, as written by patchproof.eval.benchmark."""
+        found = []
+        for path in sorted(settings.benchmarks_dir.glob("*.json")):
+            try:
+                data = json.loads(path.read_text("utf-8"))
+            except (OSError, ValueError):
+                continue
+            if isinstance(data, dict) and "arms" in data and not data.get("synthetic"):
+                found.append(data)
+        return found
 
     @app.get("/api/runs")
     def runs() -> list[dict[str, Any]]:

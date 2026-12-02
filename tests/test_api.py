@@ -150,3 +150,14 @@ def test_bad_request_bodies(tmp_path, body):
             "/api/runs", content=body, headers={"content-type": "application/json"}
         )
         assert response.status_code == 400
+
+
+def test_benchmarks_endpoint_serves_real_aggregates_only(tmp_path):
+    bench = tmp_path / "bench"
+    (bench / "_synthetic").mkdir(parents=True)
+    (bench / "bank.json").write_text(json.dumps({"spec": "bank", "synthetic": False, "arms": {}}))
+    (bench / "fake.json").write_text(json.dumps({"spec": "x", "synthetic": True, "arms": {}}))
+    (bench / "notes.json").write_text("not json")
+    (bench / "_synthetic" / "clinic.json").write_text(json.dumps({"spec": "c", "arms": {}}))
+    with make_client(tmp_path, benchmarks_dir=bench) as client:
+        assert [b["spec"] for b in client.get("/api/benchmarks").json()] == ["bank"]

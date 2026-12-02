@@ -212,8 +212,8 @@ export function Setup() {
               </p>
             )}
             {server?.synthetic_provider && server.has_credentials && (
-              <label className="row small" style={{ gap: 8 }}>
-                <input type="checkbox" checked={offline} onChange={(event) => setOffline(event.target.checked)} />
+              <label className="small" style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                <input type="checkbox" style={{ marginTop: 3, flex: 'none' }} checked={offline} onChange={(event) => setOffline(event.target.checked)} />
                 Use the offline fake instead of a model (synthetic, for development)
               </label>
             )}
