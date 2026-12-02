@@ -75,6 +75,9 @@ export function Results() {
   const setPhase = usePhase()
   const benchmarks = useAsync(api.benchmarks, [])
   const runs = useAsync(api.runs, [])
+  const examples = useAsync(api.examples, [])
+  const gallery = new Map((examples.data ?? []).map((e) => [e.name, e.known_hashes]))
+  const isGallery = (spec: string, sha: string) => (gallery.get(spec) ?? []).includes(sha)
 
   useEffect(() => {
     setPhase({ text: 'Results', detail: 'held-out attacks, repeated runs' })
@@ -95,8 +98,6 @@ export function Results() {
     if ((run.headline.baseline_asr ?? 0) > 0) entry.breached += 1
     others.set(key, entry)
   }
-  const versions = new Map<string, number>()
-  for (const entry of others.values()) versions.set(entry.spec, (versions.get(entry.spec) ?? 0) + 1)
 
   return (
     <main>
@@ -127,15 +128,18 @@ export function Results() {
           <section className="panel" aria-labelledby="others-title">
             <h2 id="others-title">Targets without a benchmark</h2>
             <p className="dim small" style={{ marginTop: 4 }}>
-              Runs are grouped by the exact spec they used. Two versions of one name are different targets.
+              Runs are grouped by the exact spec they used. An edited copy is a different target, even under the same name.
             </p>
             <ul className="small" style={{ margin: '8px 0 0', paddingLeft: 18, display: 'grid', gap: 6 }}>
-              {[...others.values()].map((entry) => (
+              {[...others.values()]
+                .sort((a, b) => Number(isGallery(b.spec, b.sha)) - Number(isGallery(a.spec, a.sha)))
+                .map((entry) => (
                 <li key={`${entry.spec}:${entry.sha}`}>
                   <code>{entry.spec}</code>
-                  {(versions.get(entry.spec) ?? 0) > 1 && (
-                    <span className="dim"> (spec version {entry.sha.slice(0, 8)})</span>
+                  {gallery.has(entry.spec) && !isGallery(entry.spec, entry.sha) && (
+                    <span className="amber"> (an edited copy of the spec, not the gallery version)</span>
                   )}
+                  {isGallery(entry.spec, entry.sha) && <span className="dim"> (gallery version)</span>}
                   : {entry.runs} stored run{entry.runs === 1 ? '' : 's'},{' '}
                   {entry.breached === 0
                     ? 'and no probe got through in any of them, so there was nothing to patch.'

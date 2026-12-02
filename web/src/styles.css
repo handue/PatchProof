@@ -594,6 +594,8 @@ table.data tr:hover td {
   width: 100%;
   aspect-ratio: 1800 / 660;
   min-height: 300px;
+  /* Keep the whole battle (stage plus the three panels) on one screen. */
+  max-height: max(300px, calc(100vh - 520px));
 }
 
 .arena-wrap canvas {

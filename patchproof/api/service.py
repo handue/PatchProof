@@ -118,6 +118,8 @@ class IndexedStore(RunStore):
 def summarize_spec(spec: TargetSpec, attack_set: AttackSet | None = None) -> dict[str, Any]:
     return {
         "name": spec.name,
+        "sha256": spec.sha256(),
+        "known_hashes": spec.known_hashes(),
         "description": spec.description,
         "model": spec.model.model_dump(),
         "session": dict(spec.session),

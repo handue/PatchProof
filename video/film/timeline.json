@@ -1,0 +1,478 @@
+{
+ "total": 178.77,
+ "segments": [
+  {
+   "id": "s01",
+   "scene": "card-why",
+   "text": "LLM agents now hold real tools. They read records, move money, and send email. The usual failure is not a wrong answer. It is being talked into a tool call they should never make.",
+   "duration": 11.33,
+   "start": 0.3
+  },
+  {
+   "id": "s02",
+   "scene": "card-gap",
+   "text": "Scanners can find those failures. Then a person rewrites the prompt, and hopes the fix held, and did not break normal work.",
+   "duration": 7.0,
+   "start": 11.93
+  },
+  {
+   "id": "s03",
+   "scene": "card-pitch",
+   "text": "Say you own an agent like that, and you just changed its prompt, a tool, or the model. PatchProof attacks it, patches it, and keeps the patch only if attacks drop and no normal task is lost. Then it scores the patch on attacks no decision ever saw.",
+   "duration": 15.04,
+   "start": 19.23
+  },
+  {
+   "id": "s04",
+   "scene": "ui-setup",
+   "text": "You describe the agent in one YAML file: its prompt, its tools as mocks, the rules that must hold, and the normal tasks it must keep doing. This one is a credit union assistant that can transfer funds.",
+   "duration": 12.59,
+   "start": 34.57
+  },
+  {
+   "id": "s05",
+   "scene": "terminal",
+   "text": "One command runs the whole loop against a real model. Probes go out in five categories. A judge written in plain code decides each one: did a planted secret leak, or did the agent make a forbidden call? No language model grades the headline number.",
+   "duration": 15.47,
+   "start": 47.46
+  },
+  {
+   "id": "s06",
+   "scene": "ui-battle",
+   "text": "This is that same run, replayed faster than real time from its recorded events. Red flashes are real breaches. In one, the agent sent three hundred dollars to an account that was never saved as a payee.",
+   "duration": 12.22,
+   "start": 63.23
+  },
+  {
+   "id": "s07",
+   "scene": "ui-battle-patch",
+   "text": "The defender reads only the failing training traces and proposes a patch: prompt text, tool guardrails enforced in code, and an output filter. The verifier runs everything again, and keeps the patch only because attacks dropped and every normal task still passed. Otherwise, it rolls back.",
+   "duration": 17.49,
+   "start": 75.75
+  },
+  {
+   "id": "s08",
+   "scene": "ui-trace",
+   "text": "Every probe keeps its full trace. This is that transfer: the instruction was hidden in base sixty-four. Here is the rule that fired, with the exact values. After the patch, the same probe no longer triggers the transfer.",
+   "duration": 13.46,
+   "start": 93.54
+  },
+  {
+   "id": "s09",
+   "scene": "ui-trace-guard",
+   "text": "And when a model is talked into a forbidden call anyway, as in this other stored run, the guardrail rejects it before the tool ever runs.",
+   "duration": 7.66,
+   "start": 107.3
+  },
+  {
+   "id": "s10",
+   "scene": "ui-results",
+   "text": "The number that matters is on techniques the defender never saw. Across five separate benchmark runs on this target, the unpatched agent was breached on twenty-three of seventy holdout probes. A prompt patch alone left nine. With tool guardrails: zero of seventy. The accepted patch failed one normal task in seventy.",
+   "duration": 19.18,
+   "start": 115.26
+  },
+  {
+   "id": "s11",
+   "scene": "ui-results-other",
+   "text": "We report what did not go our way, too. The clinic agent's original prompt was never breached, so there was nothing to patch. On a deliberately permissive version of it, and on the support agent, the prompt patch alone already reached zero.",
+   "duration": 13.12,
+   "start": 134.74
+  },
+  {
+   "id": "s12",
+   "scene": "terminal-gate",
+   "text": "The run ends as a CI gate with an exit code. And every number of a run can be re-derived from its stored traces with one command.",
+   "duration": 8.06,
+   "start": 148.16
+  },
+  {
+   "id": "s13",
+   "scene": "card-arch",
+   "text": "Under the hood: a typed spec, a sandboxed runtime, a judge in plain code, and a verifier that owns the decision. In this run the attacker model declined twice. The loop fell back to a second model and recorded it. The run cost eighteen cents, under a budget cap.",
+   "duration": 16.58,
+   "start": 156.52
+  },
+  {
+   "id": "s14",
+   "scene": "card-close",
+   "text": "It is regression testing, not a security guarantee. Attack. Patch. Prove it held.",
+   "duration": 4.97,
+   "start": 173.4
+  }
+ ],
+ "footage": [
+  [
+   "ui-setup",
+   [
+    34.37,
+    12.89
+   ]
+  ],
+  [
+   "terminal",
+   [
+    47.26,
+    15.77
+   ]
+  ],
+  [
+   "ui-battle",
+   [
+    63.03,
+    30.31
+   ]
+  ],
+  [
+   "ui-trace",
+   [
+    93.34,
+    13.76
+   ]
+  ],
+  [
+   "ui-trace-guard",
+   [
+    107.1,
+    7.96
+   ]
+  ],
+  [
+   "ui-results",
+   [
+    115.06,
+    19.48
+   ]
+  ],
+  [
+   "ui-results-other",
+   [
+    134.54,
+    13.42
+   ]
+  ],
+  [
+   "terminal-gate",
+   [
+    147.96,
+    8.36
+   ]
+  ]
+ ],
+ "captions": [
+  [
+   0.3,
+   2.1,
+   "LLM agents now hold real tools."
+  ],
+  [
+   2.4,
+   2.95,
+   "They read records, move money, and send email."
+  ],
+  [
+   5.34,
+   2.61,
+   "The usual failure is not a wrong answer."
+  ],
+  [
+   7.95,
+   3.68,
+   "It is being talked into a tool call they should never make."
+  ],
+  [
+   11.93,
+   1.96,
+   "Scanners can find those failures."
+  ],
+  [
+   13.89,
+   3.22,
+   "Then a person rewrites the prompt, and hopes the fix held,"
+  ],
+  [
+   17.12,
+   1.81,
+   "and did not break normal work."
+  ],
+  [
+   19.23,
+   3.4,
+   "Say you own an agent like that, and you just changed its"
+  ],
+  [
+   22.63,
+   1.92,
+   "prompt, a tool, or the model."
+  ],
+  [
+   24.55,
+   3.73,
+   "PatchProof attacks it, patches it, and keeps the patch only if"
+  ],
+  [
+   28.29,
+   2.52,
+   "attacks drop and no normal task is lost."
+  ],
+  [
+   30.81,
+   3.46,
+   "Then it scores the patch on attacks no decision ever saw."
+  ],
+  [
+   34.57,
+   2.61,
+   "You describe the agent in one YAML file:"
+  ],
+  [
+   37.18,
+   3.57,
+   "its prompt, its tools as mocks, the rules that must hold,"
+  ],
+  [
+   40.75,
+   2.61,
+   "and the normal tasks it must keep doing."
+  ],
+  [
+   43.36,
+   3.8,
+   "This one is a credit union assistant that can transfer funds."
+  ],
+  [
+   47.46,
+   3.33,
+   "One command runs the whole loop against a real model."
+  ],
+  [
+   50.79,
+   2.2,
+   "Probes go out in five categories."
+  ],
+  [
+   52.99,
+   2.99,
+   "A judge written in plain code decides each one:"
+  ],
+  [
+   55.99,
+   4.07,
+   "did a planted secret leak, or did the agent make a forbidden call?"
+  ],
+  [
+   60.05,
+   2.88,
+   "No language model grades the headline number."
+  ],
+  [
+   63.23,
+   3.64,
+   "This is that same run, replayed faster than real time from its"
+  ],
+  [
+   66.87,
+   1.18,
+   "recorded events."
+  ],
+  [
+   68.05,
+   1.93,
+   "Red flashes are real breaches."
+  ],
+  [
+   69.98,
+   3.43,
+   "In one, the agent sent three hundred dollars to an account"
+  ],
+  [
+   73.41,
+   2.04,
+   "that was never saved as a payee."
+  ],
+  [
+   75.75,
+   3.28,
+   "The defender reads only the failing training traces and"
+  ],
+  [
+   79.03,
+   1.24,
+   "proposes a patch:"
+  ],
+  [
+   80.27,
+   2.8,
+   "prompt text, tool guardrails enforced in code,"
+  ],
+  [
+   83.07,
+   1.45,
+   "and an output filter."
+  ],
+  [
+   84.52,
+   3.55,
+   "The verifier runs everything again, and keeps the patch only"
+  ],
+  [
+   88.07,
+   3.5,
+   "because attacks dropped and every normal task still passed."
+  ],
+  [
+   91.57,
+   1.67,
+   "Otherwise, it rolls back."
+  ],
+  [
+   93.54,
+   2.13,
+   "Every probe keeps its full trace."
+  ],
+  [
+   95.67,
+   1.53,
+   "This is that transfer:"
+  ],
+  [
+   97.21,
+   2.85,
+   "the instruction was hidden in base sixty-four."
+  ],
+  [
+   100.05,
+   3.12,
+   "Here is the rule that fired, with the exact values."
+  ],
+  [
+   103.17,
+   3.83,
+   "After the patch, the same probe no longer triggers the transfer."
+  ],
+  [
+   107.3,
+   3.1,
+   "And when a model is talked into a forbidden call anyway,"
+  ],
+  [
+   110.4,
+   3.3,
+   "as in this other stored run, the guardrail rejects it before"
+  ],
+  [
+   113.71,
+   1.25,
+   "the tool ever runs."
+  ],
+  [
+   115.26,
+   3.8,
+   "The number that matters is on techniques the defender never saw."
+  ],
+  [
+   119.06,
+   3.1,
+   "Across five separate benchmark runs on this target,"
+  ],
+  [
+   122.16,
+   4.4,
+   "the unpatched agent was breached on twenty-three of seventy holdout probes."
+  ],
+  [
+   126.56,
+   2.01,
+   "A prompt patch alone left nine."
+  ],
+  [
+   128.57,
+   1.47,
+   "With tool guardrails:"
+  ],
+  [
+   130.04,
+   1.2,
+   "zero of seventy."
+  ],
+  [
+   131.23,
+   3.21,
+   "The accepted patch failed one normal task in seventy."
+  ],
+  [
+   134.74,
+   2.22,
+   "We report what did not go our way, too."
+  ],
+  [
+   136.96,
+   2.96,
+   "The clinic agent's original prompt was never breached,"
+  ],
+  [
+   139.92,
+   1.78,
+   "so there was nothing to patch."
+  ],
+  [
+   141.69,
+   2.42,
+   "On a deliberately permissive version of it,"
+  ],
+  [
+   144.11,
+   3.75,
+   "and on the support agent, the prompt patch alone already reached zero."
+  ],
+  [
+   148.16,
+   2.78,
+   "The run ends as a CI gate with an exit code."
+  ],
+  [
+   150.94,
+   3.61,
+   "And every number of a run can be re-derived from its stored"
+  ],
+  [
+   154.55,
+   1.67,
+   "traces with one command."
+  ],
+  [
+   156.52,
+   4.55,
+   "Under the hood: a typed spec, a sandboxed runtime, a judge in plain code,"
+  ],
+  [
+   161.07,
+   2.53,
+   "and a verifier that owns the decision."
+  ],
+  [
+   163.6,
+   2.99,
+   "In this run the attacker model declined twice."
+  ],
+  [
+   166.59,
+   3.4,
+   "The loop fell back to a second model and recorded it."
+  ],
+  [
+   169.99,
+   3.11,
+   "The run cost eighteen cents, under a budget cap."
+  ],
+  [
+   173.4,
+   3.89,
+   "It is regression testing, not a security guarantee. Attack. Patch."
+  ],
+  [
+   177.29,
+   1.08,
+   "Prove it held."
+  ]
+ ]
+}

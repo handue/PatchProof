@@ -1,0 +1,2 @@
+216 traces re-judged; 0 verdict(s) differ from the stored run
+OK: every number in summary.json was reproduced from the stored traces

@@ -1,0 +1,42 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+  html,body{margin:0;height:100%;background:#0B0F14;color:#E8EDF3;font:500 16px/1.5 "JetBrains Mono","SF Mono",Menlo,monospace;font-variant-ligatures:none}
+  #frame{position:absolute;inset:28px 40px 150px;background:#080C11;border:1.5px solid #233043;border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+  #bar{padding:14px 22px;border-bottom:1.5px solid #233043;color:#8B98A9;font-size:13px;display:flex;justify-content:space-between}
+  #out{flex:1;overflow:hidden;padding:18px 26px;white-space:pre-wrap;overflow-wrap:anywhere;display:flex;flex-direction:column;justify-content:flex-end}
+  .l{min-height:1.5em}.dim{color:#8B98A9}.red{color:#FF5C5C;font-weight:700}.green{color:#5BE3A4;font-weight:700}.blue{color:#4DA3FF}.cmd{color:#E8EDF3}
+</style></head><body>
+<div id="frame"><div id="bar"><span>Terminal</span><span id="note"></span></div><div id="out"></div></div>
+<script>
+const params=new URLSearchParams(location.search), mode=params.get('mode')||'run', seconds=Number(params.get('seconds')||16);
+const out=document.getElementById('out');
+function cls(t){ if(/BREACH/.test(t))return 'red'; if(/^PASS|^OK:/.test(t))return 'green'; if(/guardrail|\[defender\]|Accepted defense|ACCEPTED/.test(t))return 'blue'; if(/^\$ /.test(t))return 'cmd'; if(/blocked|^\s+-|attempt =|model calls/.test(t))return 'dim'; return ''; }
+function add(t){ const d=document.createElement('div'); d.className='l '+cls(t); d.textContent=t; out.appendChild(d); while(out.children.length>19) out.removeChild(out.firstChild); }
+async function type(text,ms){ const d=document.createElement('div'); d.className='l cmd'; out.appendChild(d); for(let i=1;i<=text.length;i++){ d.textContent=text.slice(0,i); await new Promise(r=>setTimeout(r,ms)); } }
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+  const run=await (await fetch('terminal_run.json')).json();
+  const judge=(await (await fetch('judge_tail.txt')).text()).trim().split('\n');
+  const lines=run.lines;
+  if(mode==='run'){
+    // The real output of the run, replayed at a constant multiple of its real pace.
+    const until=lines.findIndex(l=>/^\[round1\]/.test(l.text));           // everything up to the first patched phase
+    const part=lines.slice(0, until>0?until+12:120);
+    const span=part[part.length-1].t, typing=1600, budget=(seconds*1000)-typing-900;
+    const speed=span*1000/budget;
+    document.getElementById('note').textContent='real output of this run, replayed at '+speed.toFixed(0)+'x';
+    await type('$ '+run.command, typing/( run.command.length+2 ));
+    const t0=performance.now();
+    for(const l of part){ const due=l.t*1000/speed; const wait=due-(performance.now()-t0); if(wait>4) await sleep(wait); add(l.text); }
+  } else {
+    document.getElementById('note').textContent='end of the same run, then re-deriving its numbers';
+    const tail=lines.slice(-6); for(const l of tail){ add(l.text); }
+    await sleep(1500);
+    await type('$ echo $?', 60); add(String(run.exit_code)); await sleep(900);
+    await type('$ patchproof judge eval/results/'+tail.map(l=>l.text).join('\n').match(/results: eval\/results\/(\S+)/)[1], 22);
+    await sleep(500); for(const j of judge){ add(j); await sleep(350); }
+    const cur=document.createElement('div'); cur.className='l cmd'; out.appendChild(cur); let on=true; setInterval(()=>{ cur.textContent=on?'$ \u2588':'$ '; on=!on; },450);
+  }
+  window.__done=true;
+})();
+</script></body></html>

@@ -45,6 +45,18 @@ during the hackathon build window (Dec 1 to Dec 7, 2026).
 | [`node:24-alpine`](https://hub.docker.com/_/node) (Docker Official Image) | MIT (Node.js), image contents under their own licenses | Build stage for the web UI |
 | [`python:3.12-slim`](https://hub.docker.com/_/python) (Docker Official Image) | PSF License (Python), image contents under their own licenses | Runtime image for the API and the built UI |
 
+## Demo video production
+
+Used only to make the walkthrough video in `video/`; not part of the product.
+
+| Component | License | Used for |
+|---|---|---|
+| [HyperFrames](https://hyperframes.heygen.com/) CLI | See vendor terms | Compositing title cards, captions, footage and audio into the final video |
+| [GSAP](https://gsap.com/) 3 (loaded by the HyperFrames scaffold) | GSAP standard license | Card animation in the composition |
+| [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) via kokoro-onnx | Apache-2.0 | Text-to-speech narration (voice `af_heart`) |
+| [puppeteer-core](https://github.com/puppeteer/puppeteer) and Chrome headless shell | Apache-2.0 | Recording the real web UI and the terminal replay |
+| [FFmpeg](https://ffmpeg.org/) | LGPL/GPL | Converting and compressing video |
+
 ## Models and APIs
 
 | Component | Provider | Used for |

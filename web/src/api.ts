@@ -258,6 +258,8 @@ export interface TraceDetail {
 
 export interface SpecSummary {
   name: string
+  sha256: string
+  known_hashes: string[]
   description: string
   model: { provider: string; name: string; effort: string | null }
   session: Record<string, unknown>

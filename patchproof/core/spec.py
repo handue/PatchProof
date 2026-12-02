@@ -341,6 +341,15 @@ class TargetSpec(_Model):
     def sha256(self) -> str:
         return hashlib.sha256(self.model_dump_json().encode()).hexdigest()
 
+    def known_hashes(self) -> list[str]:
+        """Hashes under which stored runs may have recorded this spec.
+
+        Runs made before the ``attack_set`` field existed hashed the spec without
+        it; they are still runs of this spec.
+        """
+        legacy = hashlib.sha256(self.model_dump_json(exclude={"attack_set"}).encode()).hexdigest()
+        return [self.sha256(), legacy] if self.attack_set is None else [self.sha256()]
+
 
 class RenderedTarget(BaseModel):
     """A spec with every placeholder filled for one run item."""

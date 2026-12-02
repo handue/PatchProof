@@ -1,0 +1,10 @@
+# Intermediates and large renders; regenerate with the scripts in this folder.
+capture/*.webm
+capture/check/
+audio/
+film/assets/
+film/snaps/
+film/.hyperframes/
+film/node_modules/
+render.log
+patchproof_demo.mp4
