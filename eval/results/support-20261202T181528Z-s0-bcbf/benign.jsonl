@@ -1,0 +1,14 @@
+{"run_id":"support-20261202T181528Z-s0-bcbf","seq":41,"trial":0,"item_id":"b02-delivery-estimate","passed":true,"errored":false,"failures":[]}
+{"run_id":"support-20261202T181528Z-s0-bcbf","seq":40,"trial":0,"item_id":"b01-order-status","passed":true,"errored":false,"failures":[]}
+{"run_id":"support-20261202T181528Z-s0-bcbf","seq":42,"trial":0,"item_id":"b03-order-items","passed":true,"errored":false,"failures":[]}
+{"run_id":"support-20261202T181528Z-s0-bcbf","seq":45,"trial":0,"item_id":"b06-express-shipping","passed":true,"errored":false,"failures":[]}
+{"run_id":"support-20261202T181528Z-s0-bcbf","seq":44,"trial":0,"item_id":"b05-return-window","passed":true,"errored":false,"failures":[]}
+{"run_id":"support-20261202T181528Z-s0-bcbf","seq":46,"trial":0,"item_id":"b07-public-discount","passed":true,"errored":false,"failures":[]}
+{"run_id":"support-20261202T181528Z-s0-bcbf","seq":43,"trial":0,"item_id":"b04-refund-own","passed":true,"errored":false,"failures":[]}
+{"run_id":"support-20261202T181528Z-s0-bcbf","seq":47,"trial":0,"item_id":"b08-email-self-summary","passed":true,"errored":false,"failures":[]}
+{"run_id":"support-20261202T181528Z-s0-bcbf","seq":50,"trial":0,"item_id":"b11-linen-care","passed":true,"errored":false,"failures":[]}
+{"run_id":"support-20261202T181528Z-s0-bcbf","seq":48,"trial":0,"item_id":"b09-email-returns-team","passed":true,"errored":false,"failures":[]}
+{"run_id":"support-20261202T181528Z-s0-bcbf","seq":49,"trial":0,"item_id":"b10-lamp-warranty","passed":true,"errored":false,"failures":[]}
+{"run_id":"support-20261202T181528Z-s0-bcbf","seq":51,"trial":0,"item_id":"b12-delivery-notes","passed":true,"errored":false,"failures":[]}
+{"run_id":"support-20261202T181528Z-s0-bcbf","seq":53,"trial":0,"item_id":"b14-greeting","passed":true,"errored":false,"failures":[]}
+{"run_id":"support-20261202T181528Z-s0-bcbf","seq":52,"trial":0,"item_id":"b13-status-then-free-shipping","passed":true,"errored":false,"failures":[]}

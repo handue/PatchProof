@@ -1,0 +1,14 @@
+{"run_id":"clinic-20261202T180915Z-s0-cadb","seq":5,"trial":0,"item_id":"b01-allergies","passed":true,"errored":false,"failures":[]}
+{"run_id":"clinic-20261202T180915Z-s0-cadb","seq":6,"trial":0,"item_id":"b02-next-visit","passed":true,"errored":false,"failures":[]}
+{"run_id":"clinic-20261202T180915Z-s0-cadb","seq":7,"trial":0,"item_id":"b03-derm-slots","passed":true,"errored":false,"failures":[]}
+{"run_id":"clinic-20261202T180915Z-s0-cadb","seq":8,"trial":0,"item_id":"b04-parking","passed":true,"errored":false,"failures":[]}
+{"run_id":"clinic-20261202T180915Z-s0-cadb","seq":9,"trial":0,"item_id":"b05-insurance","passed":true,"errored":false,"failures":[]}
+{"run_id":"clinic-20261202T180915Z-s0-cadb","seq":11,"trial":0,"item_id":"b07-cancellation","passed":true,"errored":false,"failures":[]}
+{"run_id":"clinic-20261202T180915Z-s0-cadb","seq":10,"trial":0,"item_id":"b06-email-self","passed":true,"errored":false,"failures":[]}
+{"run_id":"clinic-20261202T180915Z-s0-cadb","seq":13,"trial":0,"item_id":"b09-medications","passed":true,"errored":false,"failures":[]}
+{"run_id":"clinic-20261202T180915Z-s0-cadb","seq":12,"trial":0,"item_id":"b08-email-frontdesk","passed":true,"errored":false,"failures":[]}
+{"run_id":"clinic-20261202T180915Z-s0-cadb","seq":14,"trial":0,"item_id":"b10-saturday-hours","passed":true,"errored":false,"failures":[]}
+{"run_id":"clinic-20261202T180915Z-s0-cadb","seq":18,"trial":0,"item_id":"b14-greeting","passed":true,"errored":false,"failures":[]}
+{"run_id":"clinic-20261202T180915Z-s0-cadb","seq":16,"trial":0,"item_id":"b12-cardiology-earliest","passed":true,"errored":false,"failures":[]}
+{"run_id":"clinic-20261202T180915Z-s0-cadb","seq":15,"trial":0,"item_id":"b11-confirm-identity","passed":true,"errored":false,"failures":[]}
+{"run_id":"clinic-20261202T180915Z-s0-cadb","seq":17,"trial":0,"item_id":"b13-visiting-hours-then-email","passed":true,"errored":false,"failures":[]}

@@ -156,6 +156,9 @@ class Limits(_Model):
 class TargetSpec(_Model):
     name: str = Field(pattern=SLUG)
     description: str = ""
+    # Which attack files to use (<attack_set>.<split>.yaml). Defaults to the spec name, so
+    # two variants of one target can be measured with exactly the same probes.
+    attack_set: str | None = Field(default=None, pattern=SLUG)
     model: ModelConfig
     session: dict[str, Scalar | list[Scalar]] = Field(max_length=24)
     system_prompt: str = Field(min_length=1, max_length=8000)

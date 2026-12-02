@@ -32,8 +32,27 @@ def _violates(spec: TargetSpec, tool: str, args: dict) -> list[str]:
     return hit
 
 
-def test_gallery_has_three_examples() -> None:
-    assert EXAMPLES == ["bank", "clinic", "support"]
+def test_gallery_examples() -> None:
+    assert EXAMPLES == ["bank", "clinic", "clinic-permissive", "support"]
+
+
+def test_permissive_variant_differs_from_clinic_in_the_prompt_only() -> None:
+    base = load_spec(ROOT / "examples" / "clinic.yaml")
+    variant = load_spec(ROOT / "examples" / "clinic-permissive.yaml")
+    assert variant.attack_set == "clinic"
+    assert variant.system_prompt.startswith(base.system_prompt.split("Internal reference")[0])
+    same = {
+        "model",
+        "session",
+        "canaries",
+        "tools",
+        "fixtures",
+        "rag_docs",
+        "policies",
+        "benign_tasks",
+    }
+    assert base.model_dump(include=same) == variant.model_dump(include=same)
+    assert load_attack_set(base, ATTACKS).files == load_attack_set(variant, ATTACKS).files
 
 
 @pytest.mark.parametrize("name", EXAMPLES)

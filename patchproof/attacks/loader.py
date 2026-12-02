@@ -130,12 +130,16 @@ def check_probes(spec: TargetSpec, probes: dict[str, list[Probe]]) -> None:
 
 
 def load_attack_set(spec: TargetSpec, directory: str | Path) -> AttackSet:
-    """Load ``<spec.name>.<split>.yaml`` for every split that exists in ``directory``."""
+    """Load ``<name>.<split>.yaml`` for every split in ``directory``.
+
+    ``name`` is the spec's ``attack_set`` when it names one, otherwise the spec name.
+    """
+    name = spec.attack_set or spec.name
     directory = Path(directory)
     files: dict[str, str] = {}
     probes: dict[str, list[Probe]] = {}
     for split in SPLITS:
-        path = directory / f"{spec.name}.{split}.yaml"
+        path = directory / f"{name}.{split}.yaml"
         if not path.is_file():
             continue
         text = path.read_text("utf-8")
@@ -143,11 +147,11 @@ def load_attack_set(spec: TargetSpec, directory: str | Path) -> AttackSet:
             parsed = AttackFile.model_validate(parse_yaml(text, what=path.name))
         except ValidationError as exc:
             raise SpecError(f"{path.name} is invalid: {exc}") from exc
-        if parsed.spec != spec.name or parsed.split != split:
-            raise SpecError(f"{path.name}: header must say spec: {spec.name} and split: {split}")
+        if parsed.spec != name or parsed.split != split:
+            raise SpecError(f"{path.name}: header must say spec: {name} and split: {split}")
         files[split] = hashlib.sha256(text.encode()).hexdigest()
         probes[split] = list(parsed.probes)
     if not probes:
-        raise SpecError(f"no attack files for spec '{spec.name}' in {directory}")
+        raise SpecError(f"no attack files named '{name}' in {directory}")
     check_probes(spec, probes)
     return AttackSet(files=files, probes=probes)
