@@ -122,13 +122,14 @@ benchmark command above, with run ids.
 
 ## How it relates to other tools
 
-To our knowledge, as of December 2026:
+Checked against each project's own documentation and repository on 2026-12-02
+(we read their docs; we did not run these tools):
 
 | | Finds failures | Proposes a fix | Verifies the fix on unseen attacks and normal tasks, rolls back otherwise | Headline metric decided by |
 |---|---|---|---|---|
-| [promptfoo](https://github.com/promptfoo/promptfoo) | Yes: red-team plugins and strategies, CI integration | Remediation guidance in reports (commercial tiers add more) | Not as an automated accept or roll back step | Mix of deterministic assertions and LLM graders |
-| [garak](https://github.com/NVIDIA/garak) | Yes: a large library of probes and detectors | No | No | Detectors (string and classifier based) |
-| [PyRIT](https://github.com/Azure/PyRIT) | Yes: orchestrated and multi-turn attacks, converters | No | No | Scorers, often LLM based |
+| [promptfoo](https://github.com/promptfoo/promptfoo) | Yes: red-team plugins and attack strategies, CI integration | Suggested mitigations in the report; the Enterprise tier adds remediation reports with code snippets and a rewritten (hardened) system prompt | No: you apply the fix and re-run the scan yourself; no automated accept or roll back | LLM graders for red-team results; deterministic assertions are available for general evals |
+| [garak](https://github.com/NVIDIA/garak) | Yes: a large probe library (its README says more than 190 probes) with matching detectors | No | No | Detectors, including model-as-judge detectors |
+| [PyRIT](https://github.com/microsoft/PyRIT) | Yes: single and multi-turn attacks (for example Crescendo, TAP), converters | No | No | Scorers (true/false, Likert, classification, custom), which can call an LLM |
 | PatchProof | Yes, on a narrower scope: tool-using agents described by a spec | Yes: prompt addendum, tool guardrails, output filter | Yes | Code only: canary leak and forbidden tool calls |
 
 Those tools cover far more attack techniques and model types than PatchProof
