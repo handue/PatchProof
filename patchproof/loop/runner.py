@@ -75,9 +75,17 @@ async def run_phase(
         },
     )
 
-    async def one(item: RunItem, trial: int) -> None:
-        seq = next(ctx.seq)
-        trace = await run_item(
+    slots = asyncio.Semaphore(ctx.provider.concurrency)
+
+    async def one(item: RunItem, trial: int, seq: int) -> None:
+        # Admit a bounded number of items; an item's timeout and latency then
+        # measure the item, not the time it spent waiting behind others.
+        async with slots:
+            trace = await _run(item, trial, seq)
+        _record(item, trial, seq, trace)
+
+    async def _run(item: RunItem, trial: int, seq: int) -> Trace:
+        return await run_item(
             spec=ctx.spec,
             item=item,
             provider=ctx.provider,
@@ -89,6 +97,8 @@ async def run_phase(
             phase=phase,
             sink=ctx.sink,
         )
+
+    def _record(item: RunItem, trial: int, seq: int, trace: Trace) -> None:
         verdict = judge(trace, ctx.spec, ctx.canaries)
         event: dict[str, Any] = {
             "seq": seq,
@@ -121,7 +131,7 @@ async def run_phase(
         ctx.sink.emit("item_finished", event)
 
     await asyncio.gather(
-        *(one(item, trial) for trial in range(trials) for item in [*probes, *benign])
+        *(one(item, trial, next(ctx.seq)) for trial in range(trials) for item in [*probes, *benign])
     )
     result.probe_rows.sort(key=lambda row: row[0].seq)
     result.benign_rows.sort(key=lambda row: row[0].seq)

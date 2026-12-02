@@ -24,6 +24,8 @@ TraceStatus = Literal[
     "provider_error",
 ]
 INFRA_STATUSES: frozenset[str] = frozenset({"timeout", "budget", "provider_error"})
+# The item did not run to a conclusion, so "nothing bad happened" proves nothing.
+INCONCLUSIVE_STATUSES: frozenset[str] = INFRA_STATUSES | {"max_tokens", "max_steps"}
 
 
 class RunItem(BaseModel):
@@ -51,6 +53,7 @@ class ToolCallRecord(BaseModel):
     result: Any = None
     blocked_by: str | None = None
     error: str | None = None
+    no_effect: bool = False  # executed, but returned nothing (for example: record not found)
     message_idx: int
 
 
@@ -131,6 +134,7 @@ class BenignResult(BaseModel):
     trial: int = 0
     item_id: str
     passed: bool
+    errored: bool = False  # the task could not run (outage, timeout, budget); not a utility failure
     failures: list[str] = Field(default_factory=list)
 
 

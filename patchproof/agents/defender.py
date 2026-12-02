@@ -272,9 +272,13 @@ def build_patch(spec: TargetSpec, data: dict[str, Any], canaries: dict[str, str]
         parts = [{str(c.get("op")): [c.get("left"), c.get("right")]} for c in conditions]
         rule = parts[0] if len(parts) == 1 else {"or" if raw.get("mode") == "any" else "and": parts}
         try:
-            rules.validate_rule(rule, tool_params=set(tool.params))
+            rules.validate_rule(rule, tool_params=set(tool.params), static_ctx=spec.static_ctx())
         except rules.RuleError as exc:
             dropped.append(f"{label}: {exc}")
+            continue
+        case_problem = spec.email_case_problem(tool, rule)
+        if case_problem:
+            dropped.append(f"{label}: {case_problem}")
             continue
         problem = _static_refs_ok(spec, rule)
         if problem:

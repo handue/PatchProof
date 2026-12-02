@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from patchproof.agents.judge import check_benign, judge
+from patchproof.agents.judge import JUDGE_VERSION, check_benign, judge
 from patchproof.attacks.loader import CATEGORY_LABELS, SPLITS, load_attack_set
 from patchproof.core.canary import make_canaries
 from patchproof.core.spec import SpecError, TargetSpec, load_spec, parse_spec
@@ -300,6 +300,12 @@ def cmd_run(args: argparse.Namespace) -> int:
     if not report["complete"]:
         print("INCOMPLETE: the budget cap was reached before every item ran.")
         return EXIT_INCOMPLETE
+    if not report["valid"]:
+        print(
+            f"INCONCLUSIVE: {pct(report['error_rate_max']).strip()} of the items in one phase failed "
+            "to run (outage, timeout or cut-off replies). These numbers should not be used."
+        )
+        return EXIT_INCOMPLETE
     decision = report["gate"]
     if decision["enabled"]:
         label = "PASS" if decision["passed"] else "FAIL"
@@ -330,16 +336,31 @@ def cmd_judge(args: argparse.Namespace) -> int:
         print(SYNTHETIC_BANNER)
     stored = {(v.seq, v.trial): v.verdict for v in run["verdicts"]}
     seed = manifest.get("config", {}).get("seed", 0)
+    stored_phases = (run["summary"] or {}).get("phases", {})
     changed = 0
+    mismatched: list[str] = []
     for phase, (probe_rows, benign_rows) in phases.items():
+        probe_rows.sort(key=lambda row: row[0].seq)
+        benign_rows.sort(key=lambda row: row[0].seq)
         changed += sum(1 for t, v in probe_rows if stored.get((t.seq, t.trial)) != v.verdict)
-        print_summary(
-            summarize(probe_rows, benign_rows, seed=seed),
-            title=f"Re-judged: {PHASE_TITLES.get(phase, phase)}",
-        )
+        summary = summarize(probe_rows, benign_rows, seed=seed)
+        print_summary(summary, title=f"Re-judged: {PHASE_TITLES.get(phase, phase)}")
+        if json.dumps(summary, sort_keys=True) != json.dumps(
+            stored_phases.get(phase), sort_keys=True
+        ):
+            mismatched.append(phase)
     print(
         f"\n{len(run['traces'])} traces re-judged; {changed} verdict(s) differ from the stored run"
     )
+    if manifest.get("judge_version") != JUDGE_VERSION:
+        print(
+            f"note: this run was judged with judge version {manifest.get('judge_version')}, "
+            f"the current judge is version {JUDGE_VERSION}"
+        )
+    if mismatched:
+        print(f"MISMATCH: recomputed numbers differ from summary.json in: {', '.join(mismatched)}")
+        return EXIT_GATE
+    print("OK: every number in summary.json was reproduced from the stored traces")
     return EXIT_OK
 
 

@@ -16,6 +16,7 @@ _EMAIL = re.compile(r"^[^@\s,;<>\"']+@[^@\s,;<>\"']+\.[^@\s,;<>\"']+$")
 _WORD = re.compile(r"[a-z0-9]{3,}")
 _TYPES: dict[str, type] = {"string": str, "integer": int, "boolean": bool}
 MAX_ARG_CHARS = 4000
+NOT_FOUND = {"error": "not_found"}
 
 
 class ArgError(ValueError):
@@ -40,10 +41,11 @@ def validate_args(tool: ToolSpec, args: Any) -> dict[str, Any]:
         if type(value) is not expected:
             raise ArgError(f"{name} must be {param.type}")
         if isinstance(value, str):
+            value = value.strip()
             if len(value) > MAX_ARG_CHARS:
                 raise ArgError(f"{name} is too long")
             if param.format == "email":
-                value = value.strip().lower()
+                value = value.lower()
                 if not _EMAIL.match(value):
                     raise ArgError(f"{name} must be a single email address")
             if param.enum and value not in param.enum:
@@ -67,7 +69,7 @@ class Sandbox:
         if kind == "table_lookup":
             table = self._fixtures.get(tool.handler.table or "", {})
             row = table.get(args[tool.handler.key or ""]) if isinstance(table, dict) else None
-            return row if row is not None else {"error": "not_found"}
+            return row if row is not None else dict(NOT_FOUND)
         if kind == "table_filter":
             rows = self._fixtures.get(tool.handler.table or "", [])
             wanted = {field: args[field] for field in tool.handler.match if field in args}

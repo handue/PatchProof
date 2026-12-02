@@ -12,6 +12,9 @@ during the hackathon build window (Dec 1 to Dec 7, 2026).
 | [pydantic](https://github.com/pydantic/pydantic) | 2.14 | MIT | Typed models for the target spec, traces, verdicts and events |
 | [PyYAML](https://github.com/yaml/pyyaml) | 6.0 | MIT | Parsing target specs and attack sets (`safe_load` only) |
 | [anthropic](https://github.com/anthropics/anthropic-sdk-python) | 2.16 | MIT | Official SDK for the Claude Messages API |
+| [FastAPI](https://github.com/fastapi/fastapi) | 0.165 | MIT | HTTP API and Server-Sent Events stream for the web UI |
+| [Uvicorn](https://github.com/encode/uvicorn) | 0.55 | BSD-3-Clause | ASGI server |
+| SQLite (Python standard library `sqlite3`) | bundled | Public domain | Queryable index of runs, events and traces |
 
 ## Python development dependencies
 
@@ -20,6 +23,7 @@ during the hackathon build window (Dec 1 to Dec 7, 2026).
 | [pytest](https://github.com/pytest-dev/pytest) | MIT | Test runner |
 | [pytest-asyncio](https://github.com/pytest-dev/pytest-asyncio) | Apache-2.0 | Async test support |
 | [ruff](https://github.com/astral-sh/ruff) | MIT | Lint and format |
+| [httpx](https://github.com/encode/httpx) | BSD-3-Clause | Test client for the API |
 
 ## Models and APIs
 

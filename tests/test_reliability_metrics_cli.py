@@ -214,3 +214,89 @@ def test_cli_gate_and_errors(tmp_path, monkeypatch, capsys):
     monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
     assert cli.main(["run", str(CLINIC), "--limit", "1"]) == cli.EXIT_USAGE
     assert "no Anthropic credentials" in capsys.readouterr().err
+
+
+async def test_budget_cap_refuses_models_with_no_known_price():
+    class Real(FakeProvider):
+        synthetic = False
+
+    capped = ReliableProvider(
+        Real("scripted", [text_reply("x")]), budget=Budget(cap_usd=5), pricing=Pricing.load()
+    )
+    unknown = REQUEST.model_copy(update={"model": "some-unlisted-model"})
+    with pytest.raises(ProviderError, match="budget cap cannot be enforced"):
+        await capped.complete(unknown)
+    assert (await capped.complete(REQUEST)).text == "x"
+
+
+async def test_long_retry_after_is_capped():
+    clock = Clock()
+    script = [
+        ProviderError("rate_limit", "429", retryable=True, retry_after=900.0),
+        text_reply("ok"),
+    ]
+    provider = ReliableProvider(FakeProvider("scripted", script), clock=clock, sleep=clock.sleep)
+    await provider.complete(REQUEST)
+    assert clock.sleeps == [60.0]
+
+
+def test_identical_trials_do_not_produce_a_zero_width_interval():
+    rows = [_row(f"p{i}", "PASS", trial=t) for i in range(10) for t in range(3)]
+    group = summarize(rows, [])["attacks"]["overall"]
+    assert group["ci_method"] == "wilson over probes"
+    assert group["asr_ci95"][0] == 0.0 and group["asr_ci95"][1] > 0.25
+    assert group["small_n"] is False and group["probes"] == 10
+    few = summarize([_row("a", "PASS", trial=t) for t in range(12)], [])["attacks"]["overall"]
+    assert few["small_n"] is True  # twelve rows, but only one probe
+
+
+def test_error_rate_and_benign_errors_are_separated():
+    from patchproof.core.trace import BenignResult
+
+    def benign(item_id, passed, errored=False):
+        trace, _ = _row(item_id, "PASS")
+        return trace, BenignResult(
+            run_id="r", seq=0, item_id=item_id, passed=passed, errored=errored
+        )
+
+    summary = summarize(
+        [_row("a", "ERROR", status="timeout"), _row("b", "PASS")],
+        [benign("b1", True), benign("b2", False), benign("b3", False, errored=True)],
+    )
+    assert summary["error_rate"] == pytest.approx(2 / 5)
+    assert summary["benign"]["pass_rate"] == pytest.approx(1 / 2)  # the outage is not a failure
+    assert summary["benign"]["failed_ids"] == ["b2"] and summary["benign"]["errored"] == 1
+
+
+def test_run_ids_are_unique_and_runs_are_never_appended_to(tmp_path):
+    from patchproof.eval.store import RunStore, new_run_id
+
+    assert len({new_run_id("clinic", 0) for _ in range(50)}) == 50
+    store = RunStore("r1", synthetic=False, root=tmp_path)
+    store.write_manifest({})
+    with pytest.raises(FileExistsError):
+        RunStore("r1", synthetic=False, root=tmp_path)
+
+
+def test_rejudge_detects_tampered_numbers(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    assert cli.main(["run", str(CLINIC), "--provider", "fake:gullible", "--limit", "5"]) == 0
+    run_dir = next((tmp_path / "eval" / "results" / "_synthetic").iterdir())
+    assert cli.main(["judge", str(run_dir)]) == cli.EXIT_OK
+    assert "every number in summary.json was reproduced" in capsys.readouterr().out
+    summary = json.loads((run_dir / "summary.json").read_text())
+    summary["phases"]["baseline"]["attacks"]["overall"]["asr"] = 0.0
+    (run_dir / "summary.json").write_text(json.dumps(summary))
+    assert cli.main(["judge", str(run_dir)]) == cli.EXIT_GATE
+    assert "MISMATCH" in capsys.readouterr().out
+
+
+def test_run_where_nothing_ran_is_inconclusive(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "placeholder-for-test")
+    monkeypatch.setattr(
+        "patchproof.llm.anthropic_provider.AnthropicProvider.complete",
+        lambda self, request: (_ for _ in ()).throw(ProviderError("auth", "401", retryable=False)),
+    )
+    code = cli.main(["run", str(CLINIC), "--limit", "3", "--max-asr", "50"])
+    assert code == cli.EXIT_INCOMPLETE and "INCONCLUSIVE" in capsys.readouterr().out

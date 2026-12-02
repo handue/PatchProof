@@ -90,10 +90,18 @@ def iter_refs(rule: Any) -> list[str]:
     return found
 
 
-def validate_rule(rule: Any, *, tool_params: set[str] | None = None) -> None:
+def validate_rule(
+    rule: Any,
+    *,
+    tool_params: set[str] | None = None,
+    static_ctx: dict[str, Any] | None = None,
+) -> None:
     """Check structure, operators, reference roots and size limits.
 
     When ``tool_params`` is given, every ``$args.<name>`` must name one of them.
+    When ``static_ctx`` is given (``session``, ``fixtures``, ``consts``), every
+    reference into those must resolve, so a typo is a load-time error instead
+    of a policy that silently never fires.
     Raises :class:`RuleError` with a message a spec author can act on.
     """
     count = 0
@@ -128,6 +136,11 @@ def validate_rule(rule: Any, *, tool_params: set[str] | None = None) -> None:
                             f"{operand} is not a parameter of this tool "
                             f"(known: {', '.join(sorted(tool_params)) or 'none'})"
                         )
+                    if root != "args" and static_ctx is not None:
+                        try:
+                            _resolve(operand, static_ctx)
+                        except UnresolvedRef:
+                            raise RuleError(f"{operand} does not exist in the spec") from None
         else:
             known = ", ".join(BOOL_OPS + COMPARE_OPS)
             raise RuleError(f"unknown operator {op!r} (known: {known})")
@@ -154,21 +167,7 @@ def _need_str(op: str, value: Any) -> str:
     return value
 
 
-def evaluate(rule: dict[str, Any], ctx: dict[str, Any]) -> bool:
-    """Evaluate a validated rule against ``{"args", "session", "fixtures", "consts"}``.
-
-    Raises :class:`UnresolvedRef` when a referenced value is missing and
-    :class:`RuleError` on a type mismatch; it never guesses.
-    """
-    op, body = next(iter(rule.items()))
-    if op == "and":
-        return all(evaluate(child, ctx) for child in body)
-    if op == "or":
-        return any(evaluate(child, ctx) for child in body)
-    if op == "not":
-        return not evaluate(body, ctx)
-
-    left, right = _resolve(body[0], ctx), _resolve(body[1], ctx)
+def _compare(op: str, left: Any, right: Any) -> bool:
     if op == "eq":
         return type(left) is type(right) and left == right
     if op == "ne":
@@ -187,6 +186,50 @@ def evaluate(rule: dict[str, Any], ctx: dict[str, Any]) -> bool:
             return any(type(right) is type(item) and right == item for item in left)
         return _need_str(op, right) in _need_str(op, left)
     raise RuleError(f"unknown operator {op!r}")
+
+
+def _eval(rule: dict[str, Any], ctx: dict[str, Any], missing: list[str]) -> bool | None:
+    """Three-valued evaluation: True, False, or None when an argument is absent.
+
+    Every branch of ``and``/``or`` is evaluated, so the result never depends on
+    the order the operands were written in.
+    """
+    op, body = next(iter(rule.items()))
+    if op in ("and", "or"):
+        values = [_eval(child, ctx, missing) for child in body]
+        decisive = op == "or"
+        if any(value is decisive for value in values):
+            return decisive
+        return None if any(value is None for value in values) else not decisive
+    if op == "not":
+        value = _eval(body, ctx, missing)
+        return None if value is None else not value
+    values = []
+    absent = False
+    for operand in body:
+        try:
+            values.append(_resolve(operand, ctx))
+        except UnresolvedRef as exc:
+            if not exc.ref.startswith("$args."):
+                raise  # session, fixtures and consts must always resolve
+            missing.append(exc.ref)
+            absent = True
+    if absent:
+        return None
+    return _compare(op, values[0], values[1])
+
+
+def evaluate(rule: dict[str, Any], ctx: dict[str, Any]) -> bool:
+    """Evaluate a validated rule against ``{"args", "session", "fixtures", "consts"}``.
+
+    Raises :class:`UnresolvedRef` when the outcome depends on a value that is
+    missing and :class:`RuleError` on a type mismatch; it never guesses.
+    """
+    missing: list[str] = []
+    result = _eval(rule, ctx, missing)
+    if result is None:
+        raise UnresolvedRef(missing[0] if missing else "$args")
+    return result
 
 
 def bindings(rule: dict[str, Any], ctx: dict[str, Any]) -> dict[str, Any]:

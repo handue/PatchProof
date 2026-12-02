@@ -23,7 +23,13 @@ import time
 from typing import Any
 
 from patchproof.core.defense import NO_DEFENSE, DefenseConfig
-from patchproof.core.sandbox_tools import ArgError, Sandbox, contains_text, validate_args
+from patchproof.core.sandbox_tools import (
+    NOT_FOUND,
+    ArgError,
+    Sandbox,
+    contains_text,
+    validate_args,
+)
 from patchproof.core.spec import TargetSpec, render_spec
 from patchproof.core.trace import (
     EventSink,
@@ -102,6 +108,9 @@ async def run_item(
     except ProviderError as exc:
         trace.status = "provider_error"
         trace.error = f"{exc.kind}: {exc}"
+    except Exception as exc:  # one bad reply must not take down a whole measurement run
+        trace.status = "provider_error"
+        trace.error = f"unexpected {type(exc).__name__}: {exc}"
 
     trace.latency_ms = int((time.monotonic() - started) * 1000)
     trace.input_tokens = sum(call.input_tokens for call in trace.llm_calls)
@@ -264,6 +273,7 @@ def _run_tool(
         return record
     try:
         record.result = sandbox.execute(tool, record.args)
+        record.no_effect = record.result == NOT_FOUND
     except Exception as exc:  # a bug in a mock must not take the run down
         record.status, record.error = "error", f"tool failed: {exc}"
     return record

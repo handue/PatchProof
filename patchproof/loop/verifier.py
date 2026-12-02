@@ -55,7 +55,12 @@ def _snapshot(result: PhaseResult) -> dict[str, Any]:
         "config_id": result.defense.config_id,
         "train": split("train"),
         "val": split("val"),
-        "benign": {"n": benign["n"], "passed": benign["passed"], "pass_rate": benign["pass_rate"]},
+        "benign": {
+            "n": benign["n"],
+            "passed": benign["passed"],
+            "errored": benign.get("errored", 0),
+            "pass_rate": benign["pass_rate"],
+        },
     }
 
 
@@ -66,7 +71,7 @@ def decide(before: PhaseResult, after: PhaseResult, *, max_benign_drop: int = 0)
     ok = True
 
     judged = a["train"]["n"] + a["val"]["n"] + a["benign"]["n"]
-    errors = a["train"]["error"] + a["val"]["error"]
+    errors = a["train"]["error"] + a["val"]["error"] + a["benign"]["errored"]
     if judged and errors / judged > MAX_ERROR_FRACTION:
         ok = False
         reasons.append(

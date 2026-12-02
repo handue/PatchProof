@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import platform
+import secrets
 import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
@@ -33,7 +34,7 @@ RESULTS_ROOT = Path("eval/results")
 
 def new_run_id(spec_name: str, seed: int) -> str:
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
-    return f"{spec_name}-{stamp}-s{seed}"
+    return f"{spec_name}-{stamp}-s{seed}-{secrets.token_hex(2)}"
 
 
 def git_state() -> dict[str, Any]:
@@ -57,6 +58,8 @@ class RunStore:
     def __init__(self, run_id: str, *, synthetic: bool, root: Path | None = None) -> None:
         base = root or RESULTS_ROOT
         self.dir = (base / "_synthetic" / run_id) if synthetic else (base / run_id)
+        if self.dir.exists() and any(self.dir.iterdir()):
+            raise FileExistsError(f"{self.dir} already holds a run; a run is never appended to")
         self.dir.mkdir(parents=True, exist_ok=True)
         self.run_id = run_id
         self.synthetic = synthetic

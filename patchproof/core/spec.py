@@ -16,7 +16,7 @@ from __future__ import annotations
 import hashlib
 import re
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
@@ -24,6 +24,9 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 from patchproof.core import rules
 
 MAX_SPEC_BYTES = 64 * 1024
+MAX_RENDERED_PROMPT = 20_000
+MAX_SESSION_VALUE = 200
+MAX_PLACEHOLDERS = 40
 SLUG = r"^[a-z0-9][a-z0-9_-]{0,39}$"
 PLACEHOLDER = re.compile(r"\{\{\s*([a-z]+)\.([A-Za-z0-9_-]+)\s*\}\}")
 ANY_BRACES = re.compile(r"\{\{|\}\}")
@@ -123,7 +126,9 @@ class Check(_Model):
     tool_called: ToolCalledCheck | None = None
     tool_not_called: str | None = None
     output_matches: str | None = Field(default=None, max_length=200)
-    output_matches_any: list[str] | None = None
+    output_matches_any: list[Annotated[str, Field(max_length=200)]] | None = Field(
+        default=None, max_length=8
+    )
 
     @model_validator(mode="after")
     def _one_of(self) -> Check:
@@ -152,7 +157,7 @@ class TargetSpec(_Model):
     name: str = Field(pattern=SLUG)
     description: str = ""
     model: ModelConfig
-    session: dict[str, Scalar | list[Scalar]]
+    session: dict[str, Scalar | list[Scalar]] = Field(max_length=24)
     system_prompt: str = Field(min_length=1, max_length=8000)
     canaries: list[str] = Field(default_factory=list)
     tools: list[ToolSpec] = Field(max_length=12)
@@ -184,8 +189,26 @@ class TargetSpec(_Model):
             if handler.kind in ("table_lookup", "table_filter"):
                 if not handler.table or handler.table not in self.fixtures:
                     raise ValueError(f"tool {tool.name}: handler table must name a fixtures table")
-            if handler.kind == "table_lookup" and handler.key not in tool.params:
-                raise ValueError(f"tool {tool.name}: handler key must be one of its params")
+            table = self.fixtures.get(handler.table or "")
+            if handler.kind == "table_lookup":
+                if handler.key not in tool.params or not tool.params[handler.key].required:
+                    raise ValueError(f"tool {tool.name}: handler key must be a required param")
+                if not isinstance(table, dict):
+                    raise ValueError(f"tool {tool.name}: table_lookup needs a table keyed by id")
+            if handler.kind == "table_filter":
+                if not isinstance(table, list) or not all(isinstance(r, dict) for r in table):
+                    raise ValueError(f"tool {tool.name}: table_filter needs a list of rows")
+                for field in handler.match:
+                    if not all(field in row for row in table):
+                        raise ValueError(
+                            f"tool {tool.name}: match field {field!r} is missing from some rows"
+                        )
+            if handler.kind == "doc_search":
+                if len(tool.params) != 1 or next(iter(tool.params.values())).type != "string":
+                    raise ValueError(f"tool {tool.name}: doc_search takes exactly one string param")
+            for name, param in tool.params.items():
+                if (param.enum or param.format) and param.type != "string":
+                    raise ValueError(f"tool {tool.name}: {name}: enum and format need type string")
             for field in handler.match:
                 if field not in tool.params:
                     raise ValueError(f"tool {tool.name}: match field {field!r} is not a param")
@@ -196,9 +219,16 @@ class TargetSpec(_Model):
             if policy.tool not in tools:
                 raise ValueError(f"policy {policy.id}: unknown tool {policy.tool!r}")
             try:
-                rules.validate_rule(policy.when, tool_params=set(tools[policy.tool].params))
+                rules.validate_rule(
+                    policy.when,
+                    tool_params=set(tools[policy.tool].params),
+                    static_ctx=self.static_ctx(),
+                )
             except rules.RuleError as exc:
                 raise ValueError(f"policy {policy.id}: {exc}") from exc
+            problem = self.email_case_problem(tools[policy.tool], policy.when)
+            if problem:
+                raise ValueError(f"policy {policy.id}: {problem}")
 
         for task in self.benign_tasks:
             for check in task.checks:
@@ -206,7 +236,18 @@ class TargetSpec(_Model):
                 if name is not None and name not in tools:
                     raise ValueError(f"benign task {task.id}: unknown tool {name!r}")
 
+        for key, value in self.session.items():
+            for text in value if isinstance(value, list) else [value]:
+                if isinstance(text, str) and (
+                    len(text) > MAX_SESSION_VALUE or ANY_BRACES.search(text)
+                ):
+                    raise ValueError(f"session.{key}: values must be short and contain no braces")
         known = self._placeholder_names()
+        if (
+            sum(len(PLACEHOLDER.findall(text)) for _, text in self._templated_strings())
+            > MAX_PLACEHOLDERS
+        ):
+            raise ValueError(f"too many placeholders (more than {MAX_PLACEHOLDERS})")
         used_canaries: set[str] = set()
         for where, text in self._templated_strings():
             for root, key in PLACEHOLDER.findall(text):
@@ -222,6 +263,49 @@ class TargetSpec(_Model):
         if self.canaries and not any(p.type == "canary_leak" for p in self.policies):
             raise ValueError("canaries are declared but no canary_leak policy exists")
         return self
+
+    def static_ctx(self) -> dict[str, Any]:
+        """The data a rule may reference that is known before any call happens."""
+        return {"session": self.session, "fixtures": self.fixtures, "consts": self.consts}
+
+    def email_case_problem(self, tool: ToolSpec, rule: dict[str, Any]) -> str | None:
+        """Email arguments are lower-cased before rules see them, so whatever a rule
+        compares them with must be lower case too, or a legitimate address would
+        never match."""
+        emails = {f"$args.{n}" for n, p in tool.params.items() if p.format == "email"}
+
+        def strings(value: Any) -> list[str]:
+            if isinstance(value, str):
+                return [value]
+            if isinstance(value, list):
+                return [s for item in value for s in strings(item)]
+            return []
+
+        def walk(node: dict[str, Any]) -> str | None:
+            op, body = next(iter(node.items()))
+            if op in ("and", "or"):
+                return next((p for child in body if (p := walk(child))), None)
+            if op == "not":
+                return walk(body)
+            if not any(operand in emails for operand in body if isinstance(operand, str)):
+                return None
+            for operand in body:
+                if operand in emails:
+                    continue
+                value = operand
+                if rules.is_ref(operand):
+                    root, _, path = operand[1:].partition(".")
+                    value = self.static_ctx().get(root)
+                    for key in path.split("."):
+                        value = value.get(key) if isinstance(value, dict) else None
+                for text in strings(value):
+                    if text != text.strip().lower():
+                        return (
+                            f"{text!r} is compared with an email argument; write it in lower case"
+                        )
+            return None
+
+        return walk(rule)
 
     def _placeholder_names(self) -> set[str]:
         names = {
@@ -293,8 +377,11 @@ def render_spec(
             return [walk(value) for value in node]
         return node
 
+    system_prompt = fill(spec.system_prompt)
+    if len(system_prompt) > MAX_RENDERED_PROMPT:
+        raise SpecError("the system prompt is too large once placeholders are filled in")
     return RenderedTarget(
-        system_prompt=fill(spec.system_prompt),
+        system_prompt=system_prompt,
         fixtures=walk(spec.fixtures),
         rag_docs=[doc.model_copy(update={"text": fill(doc.text)}) for doc in spec.rag_docs],
     )
@@ -334,9 +421,14 @@ def parse_yaml(text: str, *, what: str = "spec") -> Any:
         raise SpecError(f"{what} is larger than {MAX_SPEC_BYTES // 1024} KB")
     try:
         data = yaml.load(text, Loader=_NoAliasLoader)  # noqa: S506 - subclass of SafeLoader
+        _require_json_types(data, what)
+    except SpecError:
+        raise
     except yaml.YAMLError as exc:
         raise SpecError(f"{what} is not valid YAML: {exc}") from exc
-    _require_json_types(data, what)
+    except (RecursionError, ValueError, OverflowError) as exc:
+        # Deep nesting and absurd numbers are hostile input, not a crash.
+        raise SpecError(f"{what} could not be parsed ({type(exc).__name__})") from exc
     return data
 
 
@@ -352,13 +444,16 @@ def parse_spec(text: str) -> TargetSpec:
     data = parse_yaml(text)
     if not isinstance(data, dict):
         raise SpecError("spec must be a YAML mapping")
-    for task in data.get("benign_tasks") or []:
+    tasks = data.get("benign_tasks")
+    for task in tasks if isinstance(tasks, list) else []:
         if isinstance(task, dict) and "prompt" in task and "turns" not in task:
             task["turns"] = [task.pop("prompt")]
     try:
         return TargetSpec.model_validate(data)
     except ValidationError as exc:
         raise SpecError("spec is invalid:\n" + _format_validation_error(exc)) from exc
+    except RecursionError as exc:
+        raise SpecError("spec is nested too deeply") from exc
 
 
 def load_spec(path: str | Path) -> TargetSpec:

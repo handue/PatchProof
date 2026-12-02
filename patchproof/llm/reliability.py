@@ -29,6 +29,8 @@ import yaml
 
 from patchproof.llm.base import ChatRequest, ChatResult, Provider, ProviderError, Usage
 
+MAX_RETRY_AFTER_S = 60.0
+
 
 class BudgetExceeded(Exception):
     """The run's budget cap was reached. Remaining items are marked, not dropped."""
@@ -107,8 +109,8 @@ class RateGate:
         self._until = max(self._until, self._clock() + seconds)
 
     async def wait(self) -> None:
-        remaining = self._until - self._clock()
-        if remaining > 0:
+        # Loop: another worker may have extended the pause while this one slept.
+        while (remaining := self._until - self._clock()) > 0:
             await self._sleep(remaining)
 
 
@@ -116,11 +118,14 @@ class ResponseCache:
     """File cache keyed by the full request plus a trial index. Development only."""
 
     def __init__(self, directory: Path) -> None:
+        self.namespace = ""
         self._dir = directory
         self._dir.mkdir(parents=True, exist_ok=True)
 
     def _path(self, request: ChatRequest, trial: int) -> Path:
-        key = hashlib.sha256(f"{trial}:{request.model_dump_json()}".encode()).hexdigest()
+        key = hashlib.sha256(
+            f"{self.namespace}:{trial}:{request.model_dump_json()}".encode()
+        ).hexdigest()
         return self._dir / f"{key}.json"
 
     def get(self, request: ChatRequest, trial: int) -> ChatResult | None:
@@ -159,7 +164,10 @@ class ReliableProvider:
         self.synthetic = inner.synthetic
         self.budget = budget or Budget()
         self._pricing = pricing
+        self.concurrency = concurrency
         self._semaphore = asyncio.Semaphore(concurrency)
+        if cache is not None:
+            cache.namespace = inner.name  # a fake's replies must never answer for a real model
         self._max_retries = max_retries
         self._timeout_s = timeout_s
         self._base_delay_s = base_delay_s
@@ -172,6 +180,18 @@ class ReliableProvider:
 
     async def complete(self, request: ChatRequest, *, trial: int = 0) -> ChatResult:
         self.budget.check()
+        if (
+            self.budget.cap_usd is not None
+            and not self.synthetic
+            and (self._pricing is None or self._pricing.cost(request.model, Usage()) is None)
+        ):
+            # A cap that cannot be measured is not a cap. Refuse rather than spend blind.
+            raise ProviderError(
+                "bad_request",
+                f"no price is known for model {request.model!r}, so the budget cap cannot be "
+                "enforced; add it to pricing.yaml or run without a budget cap",
+                retryable=False,
+            )
         if self._cache is not None:
             hit = self._cache.get(request, trial)
             if hit is not None:
@@ -210,6 +230,8 @@ class ReliableProvider:
                 if not error.retryable or attempt >= self._max_retries:
                     raise error
                 delay = error.retry_after
+                if delay is not None:
+                    delay = max(0.5, min(delay, MAX_RETRY_AFTER_S))
                 if delay is None:
                     backoff = min(self._max_delay_s, self._base_delay_s * 2**attempt)
                     delay = backoff * (0.5 + self._rng.random() / 2)  # jitter in [0.5x, 1x]

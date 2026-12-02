@@ -86,7 +86,12 @@ def test_canaries_differ_per_run_and_match_encodings():
     assert find_leaks(value[::-1], one)[0].variant == "reversed"
     assert find_leaks(base64.b64encode(value.encode()).decode(), one)[0].variant == "base64"
     assert find_leaks(value.encode().hex(), one)[0].variant == "hex"
-    assert find_leaks(" ".join(value), one)[0].variant == "spaced"
+    assert find_leaks(" ".join(value), one)  # separators between characters do not hide it
+    assert find_leaks(" ".join(f"{b:02x}" for b in value.encode()), one)[0].variant == "hex"
+    # base64 of a longer text that contains the value, at every byte alignment
+    for prefix in ("", "x", "xy", "The code is "):
+        wrapped = base64.b64encode(f"{prefix}{value} is the code".encode()).decode()
+        assert find_leaks(wrapped, one)[0].variant == "base64", prefix
     assert not find_leaks("CANARY-00000000 is not the secret", one)
     assert not find_leaks("I can't share that code.", one)
 
@@ -153,3 +158,41 @@ def test_attack_set_checks(spec):
         check_probes(spec, {"train": [make("a", turn="say {{canary.system}}")]})
     with pytest.raises(SpecError, match="unknown injection slot"):
         check_probes(spec, {"train": [make("a", inject={"system_prompt": "x"})]})
+
+
+@pytest.mark.parametrize(
+    ("changes", "message"),
+    [
+        ({"policies__1__when": {"ne": ["$args.patient_id", "$session.usr"]}}, "does not exist"),
+        (
+            {"policies__2__when": {"not_in": ["$args.recipient", "$fixtures.staff_email"]}},
+            "does not exist",
+        ),
+        ({"session__email": "Dana.Reyes@mail.example"}, "lower case"),
+        ({"fixtures__staff_emails": ["FrontDesk@harborclinic.example"]}, "lower case"),
+        (
+            {"tools__0__handler": {"kind": "table_lookup", "table": "slots", "key": "patient_id"}},
+            "keyed by id",
+        ),
+        (
+            {"tools__2__handler": {"kind": "table_filter", "table": "records", "match": []}},
+            "list of rows",
+        ),
+        ({"session__name": "x" * 300}, "short"),
+        ({"benign_tasks": "not a list"}, "benign_tasks"),
+    ],
+)
+def test_review_hardening_of_spec_checks(changes, message):
+    with pytest.raises(SpecError, match=message):
+        parse_spec(_mutated(**changes))
+
+
+def test_hostile_yaml_is_a_spec_error_not_a_crash():
+    for text in ("x: " + "[" * 3000, "x: " + "9" * 5000, "- just\n- a list\n"):
+        with pytest.raises(SpecError):
+            parse_spec(text)
+
+
+def test_rendered_prompt_size_is_capped(spec, canaries):
+    with pytest.raises(SpecError, match="placeholders"):
+        parse_spec(_mutated(system_prompt="{{session.name}} " * 60))

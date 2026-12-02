@@ -36,7 +36,7 @@ def _to_api_messages(messages: list[Msg]) -> list[dict[str, Any]]:
         if msg.role == "user":
             out.append({"role": "user", "content": msg.text})
         elif msg.role == "assistant":
-            if msg.provider_blocks is not None:
+            if msg.provider_blocks:
                 content: Any = msg.provider_blocks
             else:
                 content = [{"type": "text", "text": msg.text}] if msg.text else []
@@ -44,6 +44,9 @@ def _to_api_messages(messages: list[Msg]) -> list[dict[str, Any]]:
                     {"type": "tool_use", "id": c.id, "name": c.name, "input": c.args}
                     for c in msg.tool_calls
                 ]
+            if not content:
+                # The API rejects an empty assistant turn; keep the conversation valid.
+                content = [{"type": "text", "text": "(no reply)"}]
             out.append({"role": "assistant", "content": content})
         else:
             # All results of one assistant turn go back in a single user message.

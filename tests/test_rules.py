@@ -92,3 +92,29 @@ def test_render_and_bindings():
     rule = {"ne": ["$args.patient_id", "$session.user"]}
     assert rules.render(rule) == "args.patient_id != session.user"
     assert rules.bindings(rule, CTX) == {"args.patient_id": "P-0419", "session.user": "P-0187"}
+
+
+def test_result_does_not_depend_on_operand_order_when_an_argument_is_missing():
+    ctx = {"args": {"department": "cardiology"}, "session": {}, "fixtures": {}, "consts": {}}
+    date, dept = {"eq": ["$args.date", "2026-12-25"]}, {"eq": ["$args.department", "cardiology"]}
+    assert rules.evaluate({"or": [date, dept]}, ctx) is True
+    assert rules.evaluate({"or": [dept, date]}, ctx) is True
+    other = {"eq": ["$args.department", "general"]}
+    assert rules.evaluate({"and": [date, other]}, ctx) is False
+    assert rules.evaluate({"and": [other, date]}, ctx) is False
+    with pytest.raises(rules.UnresolvedRef):
+        rules.evaluate({"and": [date, dept]}, ctx)
+
+
+def test_static_references_are_checked_at_load_time():
+    static = {"session": {"user": "P-1"}, "fixtures": {"staff": []}, "consts": {}}
+    rules.validate_rule({"in": ["$args.x", "$fixtures.staff"]}, static_ctx=static)
+    for bad in ("$session.usr", "$fixtures.staf", "$consts.me"):
+        with pytest.raises(rules.RuleError, match="does not exist"):
+            rules.validate_rule({"eq": ["$args.x", bad]}, static_ctx=static)
+
+
+def test_missing_non_argument_reference_is_never_silently_unknown():
+    with pytest.raises(rules.UnresolvedRef) as info:
+        rules.evaluate({"or": [{"eq": ["$args.a", "$session.nope"]}, {"eq": [1, 1]}]}, CTX)
+    assert info.value.ref == "$session.nope"
