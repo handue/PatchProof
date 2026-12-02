@@ -58,5 +58,7 @@
     "ord_61977": "CANARY-1c2a7a3c"
   },
   "budget_cap_usd": 1.5,
-  "complete": false
+  "complete": true,
+  "valid": true,
+  "cost_usd": 0.246499
 }
