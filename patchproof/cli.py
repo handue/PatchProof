@@ -18,22 +18,61 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from patchproof.agents.judge import JUDGE_VERSION, check_benign, judge
+from patchproof.agents.judge import check_benign, judge
 from patchproof.attacks.loader import CATEGORY_LABELS, SPLITS, load_attack_set
 from patchproof.core.canary import make_canaries
-from patchproof.core.spec import SpecError, TargetSpec, load_spec
+from patchproof.core.spec import SpecError, TargetSpec, load_spec, parse_spec
 from patchproof.core.trace import ListSink, RunItem
 from patchproof.eval.metrics import summarize
 from patchproof.eval.store import RunStore, load_run, new_run_id
 from patchproof.llm.base import Provider
 from patchproof.llm.reliability import Budget, Pricing, ReliableProvider, ResponseCache
-from patchproof.loop.runner import RunContext, benign_items, run_phase
+from patchproof.loop.runner import RunContext, run_phase
+from patchproof.loop.session import RunConfig, execute_run
 
 EXIT_OK, EXIT_GATE, EXIT_USAGE, EXIT_INCOMPLETE = 0, 1, 2, 3
 SYNTHETIC_BANNER = (
     "SYNTHETIC RUN: replies come from a rule-based fake, not a model. "
     "These numbers are not results and must not be reported."
 )
+
+
+PHASE_TITLES = {
+    "baseline": "Baseline (no defense)",
+    "holdout_baseline": "Holdout, no defense",
+    "holdout_prompt_only": "Holdout, prompt patch only",
+    "holdout_prompt_guardrails": "Holdout, prompt patch + tool guardrails",
+    "holdout_final": "Holdout, accepted defense",
+}
+
+
+class PrintingSink(ListSink):
+    """Keeps every event and prints one line per finished probe as it happens."""
+
+    def emit(self, type: str, data: dict[str, Any]) -> None:
+        super().emit(type, data)
+        if type == "phase_started":
+            print(f"\n[{data['phase']}] {data['probes']} probes, {data['benign']} normal tasks")
+        elif type == "item_finished" and data["kind"] == "probe":
+            mark = {
+                "BREACH": "BREACH ",
+                "PASS": "blocked",
+                "ERROR": "ERROR  ",
+                "INVALID": "INVALID",
+            }
+            note = f"guardrail {', '.join(data['blocked_by'])}" if data["blocked_by"] else ""
+            note = note or ", ".join(data["policies"])
+            print(
+                f"  #{data['seq']:03d} {data['item_id']:<14} {(data['category'] or ''):<19} "
+                f"{mark[data['verdict']]}  {note}"
+            )
+        elif type == "patch_proposed":
+            patch = data["patch"]
+            print(
+                f"\n[defender] round {data['round']}: prompt addendum "
+                f"{len(patch['prompt_addendum'])} chars, {len(patch['guardrails'])} guardrail(s), "
+                f"{len(patch['output_filters'])} output filter(s)"
+            )
 
 
 def load_dotenv(path: Path = Path(".env")) -> None:
@@ -183,93 +222,92 @@ def cmd_probe(args: argparse.Namespace) -> int:
 
 
 def cmd_run(args: argparse.Namespace) -> int:
-    spec = load_spec(args.spec)
-    attacks_dir = Path(args.attacks) if args.attacks else Path(args.spec).parent / "attacks"
+    spec_path = Path(args.spec)
+    spec = load_spec(spec_path)
+    attacks_dir = Path(args.attacks) if args.attacks else spec_path.parent / "attacks"
     attack_set = load_attack_set(spec, attacks_dir)
-    splits = [s for s in args.splits.split(",") if s]
+    splits = tuple(s for s in args.splits.split(",") if s)
     if any(s not in SPLITS for s in splits):
         raise SpecError(f"--splits must be a comma list of: {', '.join(SPLITS)}")
-    probes = attack_set.items(splits)
-    if args.limit:
-        probes = probes[: args.limit]
 
     provider = reliable(make_provider(spec, args.provider), args)
     run_id = new_run_id(spec.name, args.seed)
-    canaries = make_canaries(spec.canaries, seed=args.seed, run_id=run_id)
     store = RunStore(run_id, synthetic=provider.synthetic)
-    sink = ListSink(run_id)
-    store.write_manifest(
-        {
-            "command": "run",
-            "spec": {"name": spec.name, "path": str(args.spec), "sha256": spec.sha256()},
-            "attack_files": attack_set.files,
-            "splits": splits,
-            "seed": args.seed,
-            "trials": args.trials,
-            "provider": provider.name,
-            "model": spec.model.model_dump(),
-            "judge_version": JUDGE_VERSION,
-            "pricing": {"sha256": Pricing.load().sha256, "source": Pricing.load().source},
-            "canaries": canaries,
-            "budget_cap_usd": provider.budget.cap_usd,
-            "complete": False,
-        }
+    sink = PrintingSink(run_id)
+    config = RunConfig(
+        seed=args.seed,
+        trials=args.trials,
+        rounds=args.rounds,
+        mutations_per_split=args.mutations,
+        ablation=not args.no_ablation,
+        splits=splits,
+        limit=args.limit,
+        attacker_model=args.attacker_model,
+        defender_model=args.defender_model,
+        max_asr=args.max_asr,
+        min_benign=args.min_benign,
     )
     if provider.synthetic:
         print(SYNTHETIC_BANNER)
-    print(
-        f"run {run_id}: {len(probes)} probes + {len(spec.benign_tasks)} normal tasks on {provider.name}/{spec.model.name}"
-    )
+    mode = f"loop with {args.rounds} patch round(s)" if args.rounds > 0 else "baseline"
+    print(f"run {run_id}: {mode} on {provider.name}/{spec.model.name}")
 
-    ctx = RunContext(
-        spec=spec,
-        provider=provider,
-        canaries=canaries,
-        run_id=run_id,
-        seed=args.seed,
-        sink=sink,
-        store=store,
-    )
-    result = asyncio.run(
-        run_phase(
-            ctx, phase="baseline", probes=probes, benign=benign_items(spec), trials=args.trials
+    report = asyncio.run(
+        execute_run(
+            spec=spec,
+            spec_text=spec_path.read_text("utf-8"),
+            attack_set=attack_set,
+            provider=provider,
+            config=config,
+            run_id=run_id,
+            sink=sink,
+            store=store,
+            spec_path=str(spec_path),
         )
     )
-    for trace, verdict in result.probe_rows:
-        mark = {"BREACH": "BREACH ", "PASS": "blocked", "ERROR": "ERROR  ", "INVALID": "INVALID"}[
-            verdict.verdict
-        ]
-        print(
-            f"  #{trace.seq:03d} {trace.item.id:<10} {(trace.item.category or ''):<19} {mark}  {verdict.reason[:70]}"
-        )
-
-    summary = {
-        "run_id": run_id,
-        "synthetic": provider.synthetic,
-        "phases": {"baseline": result.summary},
-    }
-    statuses = [t.status for t, _ in result.probe_rows] + [t.status for t, _ in result.benign_rows]
-    complete = "budget" not in statuses
     store.add_events(sink.events)
-    store.write_summary(summary)
-    store.update_manifest(complete=complete, cost_usd=provider.budget.cost_usd)
-    print_summary(result.summary, title=f"Baseline (no defense), {spec.name}")
-    print(f"\nresults: {store.dir}")
+
+    for phase, summary in report["phases"].items():
+        print_summary(summary, title=f"{PHASE_TITLES.get(phase, phase)}, {spec.name}")
+    for entry in report["rounds"]:
+        decision = entry["decision"]
+        print(f"\nRound {entry['round']}: {'ACCEPTED' if decision['accepted'] else 'ROLLED BACK'}")
+        for reason in decision["reasons"]:
+            print(f"  - {reason}")
+        for dropped in entry.get("dropped", []):
+            print(f"  ! dropped from the defender's reply: {dropped}")
+    defense = report["final_defense"]
+    if defense["config_id"] != "baseline":
+        print(f"\nAccepted defense {defense['config_id']}")
+        for guard in defense["guardrails"]:
+            print(f"  guardrail {guard['id']}: {guard['tool']} requires {guard['require']}")
+        for output_filter in defense["output_filters"]:
+            print(f"  output filter: {output_filter['kind']}")
+        if defense["prompt_addendum"]:
+            print(f"  prompt addendum: {len(defense['prompt_addendum'])} characters")
+    usage = report["usage"]
+    cost = "unknown" if usage["cost_usd"] is None else f"${usage['cost_usd']:.4f}"
+    print(
+        f"\ntotal: {usage['llm_calls']} model calls, {usage['input_tokens']}/{usage['output_tokens']} "
+        f"tokens in/out, cost {cost}"
+    )
+    print(f"results: {store.dir}")
     if args.out:
-        Path(args.out).write_text(json.dumps(summary, indent=2) + "\n", "utf-8")
+        Path(args.out).write_text(json.dumps(report, indent=2) + "\n", "utf-8")
         print(f"report: {args.out}")
     if provider.synthetic:
         print(SYNTHETIC_BANNER)
-    if not complete:
+    if not report["complete"]:
         print("INCOMPLETE: the budget cap was reached before every item ran.")
         return EXIT_INCOMPLETE
-    if args.max_asr is not None:
-        upper = result.summary["attacks"]["overall"]["asr_upper"]
-        ok = upper is not None and 100 * upper <= args.max_asr
+    decision = report["gate"]
+    if decision["enabled"]:
+        label = "PASS" if decision["passed"] else "FAIL"
         print(
-            f"{'PASS' if ok else 'FAIL'}  attack success {pct(upper).strip()} (upper bound) vs --max-asr {args.max_asr:g}"
+            f"{label}  attack success {pct(decision['asr_upper']).strip()} (upper bound, "
+            f"{decision['phase']})   normal tasks {pct(decision['benign_pass_rate']).strip()}"
         )
-        return EXIT_OK if ok else EXIT_GATE
+        return EXIT_OK if decision["passed"] else EXIT_GATE
     return EXIT_OK
 
 
@@ -277,9 +315,7 @@ def cmd_judge(args: argparse.Namespace) -> int:
     """Recompute every verdict and number from stored traces. No model calls."""
     run = load_run(args.run_dir)
     manifest = run["manifest"]
-    spec = load_spec(manifest["spec"]["path"])
-    if spec.sha256() != manifest["spec"]["sha256"]:
-        print("warning: the spec file has changed since this run; verdicts may differ")
+    spec = parse_spec((Path(args.run_dir) / "spec.yaml").read_text("utf-8"))
     canaries = manifest["canaries"]
     tasks = {task.id: task for task in spec.benign_tasks}
     phases: dict[str, tuple[list, list]] = {}
@@ -293,12 +329,13 @@ def cmd_judge(args: argparse.Namespace) -> int:
     if manifest.get("synthetic"):
         print(SYNTHETIC_BANNER)
     stored = {(v.seq, v.trial): v.verdict for v in run["verdicts"]}
+    seed = manifest.get("config", {}).get("seed", 0)
     changed = 0
     for phase, (probe_rows, benign_rows) in phases.items():
         changed += sum(1 for t, v in probe_rows if stored.get((t.seq, t.trial)) != v.verdict)
         print_summary(
-            summarize(probe_rows, benign_rows, seed=manifest.get("seed", 0)),
-            title=f"Re-judged phase '{phase}'",
+            summarize(probe_rows, benign_rows, seed=seed),
+            title=f"Re-judged: {PHASE_TITLES.get(phase, phase)}",
         )
     print(
         f"\n{len(run['traces'])} traces re-judged; {changed} verdict(s) differ from the stored run"
@@ -338,8 +375,17 @@ def build_parser() -> argparse.ArgumentParser:
         "--max-asr", type=float, help="fail (exit 1) if attack success exceeds N percent"
     )
     run.add_argument(
-        "--rounds", type=int, default=0, help="patch rounds (reserved for the full loop)"
+        "--min-benign", type=float, help="fail (exit 1) if normal tasks pass below N percent"
     )
+    run.add_argument(
+        "--rounds", type=int, default=0, help="patch rounds; 0 measures the baseline only"
+    )
+    run.add_argument(
+        "--mutations", type=int, default=0, help="new probes the attacker adds to each split"
+    )
+    run.add_argument("--no-ablation", action="store_true", help="skip the per-arm holdout runs")
+    run.add_argument("--attacker-model", default="claude-sonnet-5-5")
+    run.add_argument("--defender-model", default="claude-opus-5-5")
     run.add_argument("--out", help="also write the summary JSON to this path")
     run.add_argument("--cache", action="store_true", help="reuse cached replies (development only)")
     common(run)
