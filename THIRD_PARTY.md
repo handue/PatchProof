@@ -25,6 +25,19 @@ during the hackathon build window (Dec 1 to Dec 7, 2026).
 | [ruff](https://github.com/astral-sh/ruff) | MIT | Lint and format |
 | [httpx](https://github.com/encode/httpx) | BSD-3-Clause | Test client for the API |
 
+## Web UI dependencies
+
+| Component | License | Used for |
+|---|---|---|
+| [React](https://github.com/facebook/react) and React DOM 19 | MIT | UI |
+| [React Router](https://github.com/remix-run/react-router) 7 | MIT | Client-side routing |
+| [Vite](https://github.com/vitejs/vite) 8 and @vitejs/plugin-react | MIT | Build tool and dev server (project scaffolded with the `react-ts` starter template) |
+| [TypeScript](https://github.com/microsoft/TypeScript) | Apache-2.0 | Type checking |
+| [lucide-react](https://github.com/lucide-icons/lucide) | ISC | Icons |
+| [Inter](https://github.com/rsms/inter) via @fontsource-variable/inter | SIL OFL 1.1 | UI typeface |
+| [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) via @fontsource/jetbrains-mono | SIL OFL 1.1 | Typeface for code and traces |
+| [oxlint](https://github.com/oxc-project/oxc) | MIT | Lint (from the starter template) |
+
 ## Models and APIs
 
 | Component | Provider | Used for |
