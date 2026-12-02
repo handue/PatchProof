@@ -111,6 +111,29 @@ with 0 of 10 holdout breaches (4 of 10 without it). One normal task of 14
 failed under the accepted defense in the holdout phase. This is one run of one
 generated set; generated probes are a draft, not a benchmark.
 
+## Using an accepted patch
+
+A run that kept a patch can hand it to you as files:
+
+```bash
+.venv/bin/patchproof export eval/results/<run_id> --out defense/
+```
+
+That writes `defense.yaml` (the guardrail rules and output filters as data),
+`system_prompt.patched.txt` (your prompt with the accepted addendum) and
+`USAGE.md`, which shows the few lines needed to enforce the guardrails in your
+own tool loop with `patchproof.guardrails.export.Enforcer`. It applies the
+same checks the runtime applied when the patch was verified.
+
+## In CI
+
+`patchproof run` is a gate: exit code 0 passes, 1 fails the gate, 3 means the
+run was cut short or inconclusive. `examples/ci/patchproof-gate.yml` is a
+GitHub Actions workflow you can copy; it runs the loop when the spec changes
+and keeps the report and the run evidence as build artifacts. This
+repository's own tests, lint, web build and Docker build run in
+`.github/workflows/ci.yml`.
+
 ## Benchmark and ablation
 
 One run is one sample, so the benchmark repeats the full loop over several

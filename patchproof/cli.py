@@ -5,6 +5,7 @@
     patchproof seed SPEC                  write a starting attack set from the spec alone
     patchproof run SPEC [--max-asr N]     run the attack set and benign tasks, print ASR
     patchproof judge RUN_DIR              re-derive verdicts and numbers from stored traces
+    patchproof export RUN_DIR             write the accepted defense as files for your own agent
     patchproof soft-judge RUN_DIR         LLM judge for soft rules, reported separately
 
 Exit codes: 0 ok, 1 gate failed, 2 bad usage or invalid spec, 3 run incomplete.
@@ -418,6 +419,45 @@ def cmd_soft_judge(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_export(args: argparse.Namespace) -> int:
+    """Write the accepted defense of a stored run as files you can use in your own agent."""
+    from patchproof.guardrails.export import defense_from_report, write_export
+
+    run_dir = Path(args.run_dir)
+    run = load_run(run_dir)
+    report = run["summary"]
+    if not report or "final_defense" not in report:
+        raise SpecError(f"{run_dir} has no report with a defense in it")
+    defense = defense_from_report(report["final_defense"])
+    if defense.is_empty:
+        print("this run kept no patch, so there is nothing to export")
+        return EXIT_GATE
+    spec = parse_spec((run_dir / "spec.yaml").read_text("utf-8"))
+    out = Path(args.out) if args.out else run_dir / "export"
+    source = {
+        "run_id": report["run_id"],
+        "spec": spec.name,
+        "config_id": defense.config_id,
+        "synthetic": bool(report.get("synthetic")),
+    }
+    written = write_export(
+        out,
+        run_id=report["run_id"],
+        defense=defense,
+        system_prompt=spec.system_prompt,
+        source=source,
+    )
+    if report.get("synthetic"):
+        print(SYNTHETIC_BANNER)
+    print(
+        f"exported defense {defense.config_id}: prompt addendum {len(defense.prompt_addendum)} chars, "
+        f"{len(defense.guardrails)} guardrail(s), {len(defense.output_filters)} output filter(s)"
+    )
+    for path in written:
+        print(f"  {path}")
+    return EXIT_OK
+
+
 def cmd_seed(args: argparse.Namespace) -> int:
     """Write a starting attack set for a spec that has none."""
     from datetime import date
@@ -523,6 +563,13 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--cache", action="store_true", help="reuse cached replies (development only)")
     common(run)
     run.set_defaults(func=cmd_run)
+
+    export = sub.add_parser(
+        "export", help="write a run's accepted defense as files for your own agent"
+    )
+    export.add_argument("run_dir")
+    export.add_argument("--out", help="directory to write into (default: <run_dir>/export)")
+    export.set_defaults(func=cmd_export)
 
     seed = sub.add_parser("seed", help="write a starting attack set from the spec alone")
     seed.add_argument("spec")
