@@ -124,3 +124,24 @@ after such a change are not pooled.
 
 Runs listed above were made before these two changes. Benchmark runs are made
 after them and are not pooled with the earlier runs.
+
+## Benchmark (2026-12-02, after the two changes above)
+
+Fixed before running: three targets (bank, support, clinic-permissive), five
+seeds each (0 to 4), `--rounds 2 --mutations 4`, budget cap 1.50 USD per run,
+aggregated by `patchproof.eval.benchmark`. All 15 runs completed and all were
+kept; none was re-run. The aggregates are `eval/benchmarks/<spec>.json` and
+list their run ids. The README Results section is copied from the generated
+tables.
+
+Observed in these runs: the attacker's generation requests were answered in
+all 45 cases, 25 of them by the fallback model; 172 generated probes were
+written by a model and 8 by templates; no part of any defender reply was
+dropped and every accepted defense had a prompt addendum.
+
+One reporting change was made after seeing the output: when all runs of an
+arm give the same value the interval is now shown as "n/a" instead of a
+zero-width interval, which would overstate what five runs can show. No number
+changed.
+
+Total model spend on all real runs to this point: 3.23 USD.

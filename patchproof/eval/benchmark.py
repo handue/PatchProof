@@ -61,6 +61,10 @@ def mean_ci(values: list[float]) -> dict[str, Any]:
     if len(values) < 2:
         return {"n": 1, "mean": mean, "sd": None, "ci95": None}
     sd = statistics.stdev(values)
+    if sd == 0:
+        # Every run gave the same value. A t-interval would have zero width and
+        # claim a certainty a handful of runs cannot give, so none is reported.
+        return {"n": len(values), "mean": mean, "sd": 0.0, "ci95": None}
     df = len(values) - 1
     t = _T975[df - 1] if df <= len(_T975) else 1.96
     half = t * sd / math.sqrt(len(values))
@@ -268,7 +272,9 @@ def _pct(value: float | None) -> str:
 
 
 def _interval(interval: list[float] | None) -> str:
-    return "n/a" if interval is None else f"[{_pct(interval[0])}, {_pct(interval[1])}]"
+    if interval is None:
+        return "n/a"
+    return f"[{_pct(interval[0])}, {_pct(interval[1])}]"
 
 
 def render_markdown(result: dict[str, Any]) -> str:
