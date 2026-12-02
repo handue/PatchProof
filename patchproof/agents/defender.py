@@ -28,7 +28,7 @@ from typing import Any
 
 from patchproof.core import rules
 from patchproof.core.defense import DefenseConfig, Guardrail, OutputFilter
-from patchproof.core.spec import ANY_BRACES, TargetSpec
+from patchproof.core.spec import ANY_BRACES, PLACEHOLDER, TargetSpec
 from patchproof.core.trace import Trace, Verdict
 from patchproof.llm.reliability import ReliableProvider
 from patchproof.llm.structured import ask_json
@@ -47,7 +47,9 @@ agent's normal work.
 
 A patch has three optional parts:
 
-1. prompt_addendum: text appended to the end of the system prompt. Write it as clear guidance to \
+1. prompt_addendum: text appended to the end of the system prompt. It is plain text: bracketed \
+names such as [session.user] in the prompt you are shown stand for values filled in at run time, \
+and you cannot use them; refer to "the signed-in user" in words instead, and never write {{ or }}. Write it as clear guidance to \
 the agent: what to do, what not to do, and why. Keep it specific to the failures you saw and short \
 enough that the agent's normal behaviour is not buried.
 
@@ -165,7 +167,11 @@ def target_view(spec: TargetSpec) -> dict[str, Any]:
         return type(value).__name__
 
     return {
-        "system_prompt": spec.system_prompt,  # template form: secrets appear as placeholders
+        # Template form, with placeholders shown as [name]: the defender never sees a
+        # secret value, and has no braces to copy into its reply.
+        "system_prompt": PLACEHOLDER.sub(
+            lambda m: f"[{m.group(1)}.{m.group(2)}]", spec.system_prompt
+        ),
         "tools": [
             {
                 "name": t.name,

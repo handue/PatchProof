@@ -167,7 +167,13 @@ async def run_loop(
             result.attacker["from_model"] += report.from_model
             result.attacker["from_templates"] += report.from_templates
             result.attacker["outcomes"].append(
-                {"split": split, "model_outcome": report.model_outcome, "rejected": report.rejected}
+                {
+                    "split": split,
+                    "model_outcome": report.model_outcome,
+                    "model_used": report.model_used,
+                    "attempts": report.attempts,
+                    "rejected": report.rejected,
+                }
             )
             for probe in created:
                 emit(

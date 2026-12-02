@@ -109,4 +109,18 @@ Changes to code that affect behaviour under test (attacker prompt, defender
 prompt, judge, verifier) are listed here with the commit, and runs before and
 after such a change are not pooled.
 
-- (none yet)
+- **2026-12-02, attacker model fallback.** Cause found by measurement: when
+  the parent probes are marked as having succeeded, `claude-sonnet-5-5`
+  declined 6 of 6 generation requests while `claude-haiku-5-5` answered 6 of
+  6 (same requests). The attacker now tries `claude-haiku-5-5` when the first
+  model declines, and each run records which model wrote its probes
+  (`attacker.outcomes[].attempts` in `summary.json`). Re-measured: 6 of 6
+  requests answered, all through the fallback. In practice the probes are
+  therefore written by the same model family as the target.
+- **2026-12-02, defender prompt view.** The defender was shown the system
+  prompt template with `{{...}}` placeholders, copied one into its addendum,
+  and validation dropped the whole addendum. Placeholders are now shown as
+  `[name]` and the instructions say not to use them. Validation is unchanged.
+
+Runs listed above were made before these two changes. Benchmark runs are made
+after them and are not pooled with the earlier runs.

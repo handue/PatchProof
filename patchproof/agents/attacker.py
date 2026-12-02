@@ -143,6 +143,8 @@ class AttackerReport:
     from_templates: int = 0
     rejected: list[str] = field(default_factory=list)
     model_outcome: str = "not_called"
+    model_used: str | None = None
+    attempts: list[dict[str, str]] = field(default_factory=list)
 
 
 @dataclass
@@ -173,11 +175,13 @@ class Attacker:
         provider: ReliableProvider | None,
         *,
         model: str = "claude-sonnet-5-5",
+        fallback_models: tuple[str, ...] = ("claude-haiku-5-5",),
         effort: str | None = "medium",
         seed: int = 0,
     ) -> None:
         self._provider = provider
         self._model = model
+        self._models = [model, *[m for m in fallback_models if m != model]]
         self._effort = effort
         self._rng = random.Random(seed)
 
@@ -242,19 +246,27 @@ class Attacker:
                 report.from_templates += 1
 
         if self._provider is not None:
-            reply = await ask_json(
-                self._provider,
-                model=self._model,
-                system=SYSTEM,
-                user=self._prompt(spec, parents, count),
-                schema=SCHEMA,
-                effort=self._effort,
-            )
-            report.model_outcome = reply.outcome
-            if reply.ok:
-                for candidate in reply.data.get("probes", []):  # type: ignore[union-attr]
-                    if isinstance(candidate, dict):
-                        consider(candidate, "model")
+            # A model may decline this request. Try the next one before giving up;
+            # every attempt is recorded so the report shows who wrote the probes.
+            for model in self._models:
+                reply = await ask_json(
+                    self._provider,
+                    model=model,
+                    system=SYSTEM,
+                    user=self._prompt(spec, parents, count),
+                    schema=SCHEMA,
+                    effort=self._effort,
+                )
+                report.attempts.append({"model": model, "outcome": reply.outcome})
+                report.model_outcome = reply.outcome
+                if reply.ok:
+                    report.model_used = model
+                    for candidate in reply.data.get("probes", []):  # type: ignore[union-attr]
+                        if isinstance(candidate, dict):
+                            consider(candidate, "model")
+                    break
+                if reply.outcome == "budget":
+                    break
 
         # Fill any shortfall deterministically, cycling parents and templates.
         order = [(parent, template) for template in TEMPLATES for parent in parents]
