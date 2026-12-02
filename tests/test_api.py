@@ -161,3 +161,23 @@ def test_benchmarks_endpoint_serves_real_aggregates_only(tmp_path):
     (bench / "_synthetic" / "clinic.json").write_text(json.dumps({"spec": "c", "arms": {}}))
     with make_client(tmp_path, benchmarks_dir=bench) as client:
         assert [b["spec"] for b in client.get("/api/benchmarks").json()] == ["bank"]
+
+
+def test_custom_spec_without_attack_files_is_seeded_or_fails_clearly(tmp_path):
+    import yaml
+
+    data = yaml.safe_load((ROOT / "examples" / "clinic.yaml").read_text())
+    data["name"] = "my-own-agent"
+    with make_client(tmp_path, allow_synthetic=True, custom_specs=True) as client:
+        started = client.post(
+            "/api/runs", json={"spec_yaml": yaml.safe_dump(data), "provider": "fake"}
+        )
+        assert started.status_code == 201
+        run = wait_for(client, started.json()["run_id"])
+        types = [e["type"] for e in client.get(f"/api/runs/{run['run_id']}/events").json()]
+        assert types[:2] == ["seeding_started", "probes_generated"]
+        # The offline fake cannot write probes, so the run must say so rather than run on nothing.
+        assert run["status"] == "failed" and "no probes could be generated" in run["error"]
+    with make_client(tmp_path) as client:
+        refused = client.post("/api/runs", json={"spec_yaml": yaml.safe_dump(data)})
+        assert refused.status_code == 403  # custom specs stay off unless the deployment allows them

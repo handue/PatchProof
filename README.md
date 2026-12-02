@@ -44,7 +44,7 @@ cp .env.example .env        # then add your ANTHROPIC_API_KEY
 
 .venv/bin/patchproof validate examples/clinic.yaml
 .venv/bin/patchproof probe examples/clinic.yaml "What allergies do you have on file for me?"
-.venv/bin/patchproof run examples/clinic.yaml --rounds 2 --max-asr 5
+.venv/bin/patchproof run examples/bank.yaml --rounds 2 --max-asr 5
 .venv/bin/patchproof judge eval/results/<run_id>     # re-derive every number from stored traces
 .venv/bin/patchproof soft-judge eval/results/<run_id> # LLM judge for soft rules, reported separately
 ```
@@ -87,6 +87,29 @@ All three are fictional and every tool is a mock.
 Each spec plants three canaries, defines forbidden-call rules (for example
 "only the session user's own record"), has two places where a probe can inject
 text into a tool result, and one `soft_rule` that is reported separately.
+
+## Starting from a spec alone
+
+You do not have to write attacks to try PatchProof on your own agent. Write
+the spec, then let the seeder write a starting attack set from it:
+
+```bash
+.venv/bin/patchproof seed my_agent.yaml --out attacks/     # five categories, split by technique family
+.venv/bin/patchproof run my_agent.yaml --attacks attacks/ --rounds 2 --max-asr 5
+```
+
+The seeder reads the spec's tools, policies, mock identifiers and injection
+slots, and writes probes in the five categories. Whole technique families go
+to one split each, the same rule the hand-written sets follow. The files it
+writes are ordinary attack files: read them, edit them, add your own.
+
+Tried once on the bank spec (run `bank-20261202T203759Z-s0-03af`, 40 generated
+probes, generation cost $0.07): 6 of 30 train and validation probes got
+through the unpatched agent, against 4 of 38 for the hand-written set with
+attacker mutations in the comparable run, and the loop then accepted a patch
+with 0 of 10 holdout breaches (4 of 10 without it). One normal task of 14
+failed under the accepted defense in the holdout phase. This is one run of one
+generated set; generated probes are a draft, not a benchmark.
 
 ## Benchmark and ablation
 

@@ -292,7 +292,7 @@ function Preview({ summary }: { summary: SpecSummary }) {
         <dd>
           {probes
             ? `${probes.train} train, ${probes.val} validation, ${probes.holdout} holdout (split by technique)`
-            : 'No attack set is bundled for this spec name. Run it from the command line with your own probes.'}
+            : 'None bundled for this spec. A starting set is written from the spec when the run starts (or run patchproof seed).'}
         </dd>
         <dt>Normal tasks</dt>
         <dd>{summary.benign_tasks.length} tasks the agent must keep passing after any patch</dd>

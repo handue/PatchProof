@@ -53,6 +53,7 @@ the verifier accept or discard it, and finally measure holdout under each arm.
 | `patchproof/agents/judge.py` | Deterministic verdicts from a trace. |
 | `patchproof/agents/soft_judge.py` | LLM judge for soft rules, run after the fact on stored traces and reported separately. |
 | `patchproof/agents/attacker.py` | Mutation of successful probes with lineage, template fallback when the model returns nothing usable. |
+| `patchproof/agents/seeder.py` | Writes a starting attack set from the spec alone, split by technique family |
 | `patchproof/agents/defender.py` | Turns failing traces into a validated declarative patch. Invalid parts are dropped and reported. |
 | `patchproof/loop/verifier.py` | The accept or roll back decision. |
 | `patchproof/loop/orchestrator.py` | Baseline, expansion, patch rounds, holdout arms. |

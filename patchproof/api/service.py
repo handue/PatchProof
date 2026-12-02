@@ -218,12 +218,11 @@ class RunManager:
                 spec = parse_spec(request["spec_yaml"])
             except SpecError as exc:
                 raise RunRefused(str(exc)) from exc
-            example = self.examples.get(spec.name)
-            if example is None:
-                raise RunRefused(
-                    "A custom spec needs its own attack files; run it from the CLI with --attacks."
-                )
-            spec_text, attack_set = request["spec_yaml"], example.attack_set
+            # A spec with no bundled attack files gets a starting set written from
+            # the spec itself when the run begins.
+            example = self.examples.get(spec.attack_set or spec.name)
+            spec_text = request["spec_yaml"]
+            attack_set = example.attack_set if example is not None else None
         else:
             example = self.examples.get(str(request.get("example")))
             if example is None:
@@ -303,10 +302,23 @@ class RunManager:
         async def job() -> None:
             sink = DbSink(self.db, run_id, wake)
             try:
+                probes = attack_set
+                if probes is None:
+                    from patchproof.agents.seeder import Seeder
+
+                    sink.emit("seeding_started", {"spec": spec.name})
+                    seeder = Seeder(provider, model=config.attacker_model, seed=config.seed)
+                    probes, seed_report = await seeder.generate(spec)
+                    sink.emit("probes_generated", seed_report.as_dict())
+                    if probes.count() == 0:
+                        raise RuntimeError(
+                            "no probes could be generated for this spec; write attack files "
+                            "and run it from the command line"
+                        )
                 report = await execute_run(
                     spec=spec,
                     spec_text=spec_text,
-                    attack_set=attack_set,
+                    attack_set=probes,
                     provider=provider,
                     config=config,
                     run_id=run_id,
