@@ -41,9 +41,9 @@ function BenchmarkCard({ benchmark }: { benchmark: Benchmark }) {
   const model = benchmark.comparable_on.model.name
   const config = benchmark.comparable_on.config
   return (
-    <section className="panel" aria-labelledby={`bench-${benchmark.spec}`}>
+    <section className="panel" aria-labelledby={`bench-${benchmark.spec}-${model}`}>
       <div className="spread">
-        <h2 id={`bench-${benchmark.spec}`}>{benchmark.spec}</h2>
+        <h2 id={`bench-${benchmark.spec}-${model}`}>{benchmark.spec}</h2>
         <span className="dim small">
           {benchmark.run_ids.length} runs, target <code>{model}</code>, {config.rounds} patch rounds allowed
         </span>
@@ -122,7 +122,7 @@ export function Results() {
             </p>
           </div>
         )}
-        {benchmarks.data?.map((benchmark) => <BenchmarkCard key={benchmark.spec} benchmark={benchmark} />)}
+        {benchmarks.data?.map((benchmark) => <BenchmarkCard key={`${benchmark.spec}:${benchmark.comparable_on.model.name}`} benchmark={benchmark} />)}
 
         {others.size > 0 && (
           <section className="panel" aria-labelledby="others-title">

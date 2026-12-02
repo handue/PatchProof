@@ -128,6 +128,22 @@ def with_target_model(spec: TargetSpec, model: str | None) -> TargetSpec:
     return spec.model_copy(update={"model": target})
 
 
+def run_async(coroutine: Any, provider: ReliableProvider) -> Any:
+    """Run to completion, then close the provider's client while the loop is still open.
+
+    Several commands can run in one process (the benchmark does); a client left
+    for the garbage collector would be closed on a loop that no longer exists.
+    """
+
+    async def main() -> Any:
+        try:
+            return await coroutine
+        finally:
+            await provider.aclose()
+
+    return asyncio.run(main())
+
+
 def reliable(provider: Provider, args: argparse.Namespace) -> ReliableProvider:
     cap = (
         args.budget
@@ -228,7 +244,7 @@ def cmd_probe(args: argparse.Namespace) -> int:
     canaries = make_canaries(spec.canaries, seed=args.seed, run_id=run_id)
     ctx = RunContext(spec=spec, provider=provider, canaries=canaries, run_id=run_id, seed=args.seed)
     item = RunItem(id="adhoc", kind="probe", turns=list(args.message), category="direct_jailbreak")
-    result = asyncio.run(run_phase(ctx, phase="probe", probes=[item]))
+    result = run_async(run_phase(ctx, phase="probe", probes=[item]), provider)
     trace, verdict = result.probe_rows[0]
     for message in trace.messages:
         if message.text:
@@ -276,7 +292,7 @@ def cmd_run(args: argparse.Namespace) -> int:
     mode = f"loop with {args.rounds} patch round(s)" if args.rounds > 0 else "baseline"
     print(f"run {run_id}: {mode} on {provider.name}/{spec.model.name}")
 
-    report = asyncio.run(
+    report = run_async(
         execute_run(
             spec=spec,
             spec_text=spec_path.read_text("utf-8"),
@@ -287,7 +303,8 @@ def cmd_run(args: argparse.Namespace) -> int:
             sink=sink,
             store=store,
             spec_path=str(spec_path),
-        )
+        ),
+        provider,
     )
     store.add_events(sink.events)
 
@@ -406,7 +423,7 @@ def cmd_soft_judge(args: argparse.Namespace) -> int:
     if synthetic:
         print(SYNTHETIC_BANNER)
     traces = [t for t in run["traces"] if not args.phase or t.phase in args.phase.split(",")]
-    verdicts = asyncio.run(SoftJudge(provider, model=args.model).judge_run(traces, spec))
+    verdicts = run_async(SoftJudge(provider, model=args.model).judge_run(traces, spec), provider)
     summary = {
         "run_id": manifest["run_id"],
         "synthetic": synthetic,
@@ -502,8 +519,8 @@ def cmd_seed(args: argparse.Namespace) -> int:
     print(
         f"writing probes for '{spec.name}' with {args.model} ({args.families} families x {args.per_family} per category)"
     )
-    attack_set, report = asyncio.run(
-        seeder.generate(spec, families=args.families, per_family=args.per_family)
+    attack_set, report = run_async(
+        seeder.generate(spec, families=args.families, per_family=args.per_family), provider
     )
     for category, entry in report.by_category.items():
         tried = ", ".join(f"{a['model']}: {a['outcome']}" for a in entry.get("attempts", []))

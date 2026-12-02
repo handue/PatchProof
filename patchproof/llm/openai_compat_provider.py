@@ -111,6 +111,9 @@ class OpenAICompatProvider:
             api_key=key, base_url=endpoint.base_url, max_retries=0, timeout=timeout_s
         )
 
+    async def aclose(self) -> None:
+        await self._client.close()
+
     async def complete(self, request: ChatRequest) -> ChatResult:
         kwargs: dict[str, Any] = {
             "model": request.model,
@@ -229,6 +232,10 @@ class RoutingProvider:
                 self._providers[vendor] = AnthropicProvider()
             self.name = "+".join(sorted(self._providers))
         return self._providers[vendor]
+
+    async def aclose(self) -> None:
+        for provider in self._providers.values():
+            await provider.aclose()
 
     async def complete(self, request: ChatRequest) -> ChatResult:
         return await self._for(request.model).complete(request)

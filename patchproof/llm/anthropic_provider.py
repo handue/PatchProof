@@ -75,6 +75,9 @@ class AnthropicProvider:
         # With api_key=None the SDK resolves credentials from the environment.
         self._client = anthropic.AsyncAnthropic(api_key=api_key, max_retries=0, timeout=timeout_s)
 
+    async def aclose(self) -> None:
+        await self._client.close()
+
     async def complete(self, request: ChatRequest) -> ChatResult:
         kwargs: dict[str, Any] = {
             "model": request.model,

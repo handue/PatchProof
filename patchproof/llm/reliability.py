@@ -178,6 +178,12 @@ class ReliableProvider:
         self._sleep = sleep
         self._gate = RateGate(clock, sleep)
 
+    async def aclose(self) -> None:
+        """Close the wrapped provider's network client, if it has one."""
+        close = getattr(self.inner, "aclose", None)
+        if close is not None:
+            await close()
+
     async def complete(self, request: ChatRequest, *, trial: int = 0) -> ChatResult:
         self.budget.check()
         if (
