@@ -1,9 +1,7 @@
 # PatchProof: design system
 
-The visual world is pinned by the owner's concept frames
-(`docs/wireframes/01` to `07`, `stage_source.html`). This file records it so
-every page stays in that world. The older grey frames in
-`docs/wireframes/legacy/` are content hints only.
+The visual world was set by concept frames the project owner made as the
+brief for this build. This file records it so every page stays in that world.
 
 ## World
 

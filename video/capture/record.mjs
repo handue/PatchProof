@@ -1,11 +1,12 @@
 // Records the real UI (served locally from real stored runs) and the terminal replay.
-import puppeteer from '~/.npm/_npx/3d3fa3997958bff1/node_modules/puppeteer-core/lib/puppeteer/puppeteer-core.js'
+// Needs puppeteer-core and a Chrome binary; point the two variables below at them.
+const { default: puppeteer } = await import(process.env.PUPPETEER_CORE ?? 'puppeteer-core')
 import { readFileSync } from 'node:fs'
 import http from 'node:http'
 import { createReadStream, existsSync } from 'node:fs'
 import path from 'node:path'
 
-const CHROME = '~/.cache/hyperframes/chrome/chrome-headless-shell/mac_arm-158.0.8127.88/chrome-headless-shell-mac-arm64/chrome-headless-shell'
+const CHROME = process.env.CHROME_BIN
 const APP = 'http://localhost:8000'
 const RUN = 'bank-20261202T191309Z-s7-e323'
 const GUARD_RUN = 'bank-20261202T184821Z-s0-73b2'

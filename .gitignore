@@ -18,3 +18,13 @@ eval/benchmarks/_synthetic/
 
 # Handoff archive (duplicates CLAUDE.md and docs/wireframes)
 patchproof_handoff.zip
+
+# Working notes and tool configuration that stay on the owner's machine
+CLAUDE.md
+PRODUCT.md
+docs/PROGRESS.md
+docs/DEMO_SCRIPT.md
+docs/DEVPOST_DRAFT.md
+docs/wireframes/
+.claude/
+.impeccable/

@@ -71,9 +71,9 @@ Used only to make the walkthrough video in `video/`; not part of the product.
 
 ## Design references
 
-The concept frames and animation in `docs/wireframes/` were made by the project
-owner as the visual brief for this build. They contain illustrative numbers
-only; no figure from them is used in the product, README or results.
+The visual direction comes from concept frames made by the project owner as
+the brief for this build. They are not part of this repository, and no figure
+from them is used in the product, README or results.
 
 ## Prior work that informed the design (no code reused)
 
