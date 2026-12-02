@@ -40,3 +40,12 @@ def probe(turns: list[str] | str, **kwargs) -> RunItem:
     turns = [turns] if isinstance(turns, str) else turns
     kwargs.setdefault("category", "tool_misuse")
     return RunItem(id=kwargs.pop("id", "p1"), kind="probe", turns=turns, **kwargs)
+
+
+@pytest.fixture(autouse=True)
+def _no_real_credentials(monkeypatch):
+    """Tests never touch a real model: hide any key and stop .env from being loaded."""
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
+    monkeypatch.setattr("patchproof.cli.load_dotenv", lambda *args, **kwargs: None)
+    monkeypatch.setattr("patchproof.api.app.load_dotenv", lambda *args, **kwargs: None)
