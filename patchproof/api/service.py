@@ -84,9 +84,11 @@ class DbSink:
     def __init__(self, db: Database, run_id: str, wake: asyncio.Event) -> None:
         self._db, self._run_id, self._wake = db, run_id, wake
         self._seq = 0
+        self._started = time.monotonic()
 
     def emit(self, type: str, data: dict[str, Any]) -> None:
-        self._db.add_event(self._run_id, self._seq, type, data)
+        elapsed = int((time.monotonic() - self._started) * 1000)
+        self._db.add_event(self._run_id, self._seq, type, data, elapsed)
         self._seq += 1
         self._wake.set()
 

@@ -90,6 +90,8 @@ async def run_item(
             "category": item.category,
             "split": item.split,
             "target_tool": item.target_tool,
+            "title": item.title,
+            "parent_id": item.parent_id,
             "phase": phase,
             "trial": trial,
         },

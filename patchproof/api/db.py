@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS events (
     run_id  TEXT NOT NULL,
     seq     INTEGER NOT NULL,
     type    TEXT NOT NULL,
+    t_ms    INTEGER NOT NULL DEFAULT 0,
     data    TEXT NOT NULL,
     PRIMARY KEY (run_id, seq)
 );
@@ -171,17 +172,23 @@ class Database:
 
     # ---- events --------------------------------------------------------------
 
-    def add_event(self, run_id: str, seq: int, type: str, data: dict[str, Any]) -> None:
+    def add_event(
+        self, run_id: str, seq: int, type: str, data: dict[str, Any], t_ms: int = 0
+    ) -> None:
         self._exec(
-            "INSERT OR REPLACE INTO events VALUES (?,?,?,?)", (run_id, seq, type, json.dumps(data))
+            "INSERT OR REPLACE INTO events VALUES (?,?,?,?,?)",
+            (run_id, seq, type, t_ms, json.dumps(data)),
         )
 
     def events_after(self, run_id: str, after: int = -1) -> list[dict[str, Any]]:
         rows = self._rows(
-            "SELECT seq, type, data FROM events WHERE run_id = ? AND seq > ? ORDER BY seq",
+            "SELECT seq, type, t_ms, data FROM events WHERE run_id = ? AND seq > ? ORDER BY seq",
             (run_id, after),
         )
-        return [{"seq": r["seq"], "type": r["type"], "data": json.loads(r["data"])} for r in rows]
+        return [
+            {"seq": r["seq"], "type": r["type"], "t_ms": r["t_ms"], "data": json.loads(r["data"])}
+            for r in rows
+        ]
 
     # ---- traces --------------------------------------------------------------
 
@@ -299,5 +306,5 @@ class Database:
             key = (trace.seq, trace.trial)
             self.add_trace(trace, verdicts.get(key), benign.get(key))
         for event in run["events"]:
-            self.add_event(run_id, event.seq, event.type, event.data)
+            self.add_event(run_id, event.seq, event.type, event.data, event.t_ms)
         return run_id

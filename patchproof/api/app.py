@@ -135,7 +135,8 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
                 if event["type"] == "heartbeat":
                     yield ": keep-alive\n\n"
                     continue
-                yield f"id: {event['seq']}\nevent: {event['type']}\ndata: {json.dumps(event['data'])}\n\n"
+                payload = json.dumps({"t_ms": event["t_ms"], **event["data"]})
+                yield f"id: {event['seq']}\nevent: {event['type']}\ndata: {payload}\n\n"
             yield "event: end\ndata: {}\n\n"
 
         return StreamingResponse(

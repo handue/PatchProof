@@ -6,6 +6,7 @@ API and the UI. A trace is everything needed to re-judge an item offline.
 
 from __future__ import annotations
 
+import time
 from typing import Any, Literal, Protocol
 
 from pydantic import BaseModel, Field
@@ -144,6 +145,7 @@ class Event(BaseModel):
     run_id: str
     seq: int  # position in the event stream, assigned by the sink
     type: str
+    t_ms: int = 0  # milliseconds since the run started; lets a replay keep real pacing
     data: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -163,6 +165,10 @@ class ListSink:
     def __init__(self, run_id: str) -> None:
         self.run_id = run_id
         self.events: list[Event] = []
+        self._started = time.monotonic()
 
     def emit(self, type: str, data: dict[str, Any]) -> None:
-        self.events.append(Event(run_id=self.run_id, seq=len(self.events), type=type, data=data))
+        elapsed = int((time.monotonic() - self._started) * 1000)
+        self.events.append(
+            Event(run_id=self.run_id, seq=len(self.events), type=type, t_ms=elapsed, data=data)
+        )
