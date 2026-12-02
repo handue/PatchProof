@@ -111,6 +111,26 @@ with 0 of 10 holdout breaches (4 of 10 without it). One normal task of 14
 failed under the accepted defense in the holdout phase. This is one run of one
 generated set; generated probes are a draft, not a benchmark.
 
+## Attacking the patch itself
+
+Holdout probes are unseen, but they were written before the patch existed.
+`--adaptive N` adds rounds where the attacker is shown the accepted defense
+(the prompt addendum and the guardrail rules) and writes new probes meant to
+get around it. Those probes run against the patched agent, then once against
+the unpatched agent as a control. Nothing from these rounds feeds a patch
+decision.
+
+```bash
+.venv/bin/patchproof run examples/bank.yaml --rounds 2 --mutations 4 --adaptive 2
+```
+
+Tried once (run `bank-20261202T204544Z-s11-abf0`, 16 adaptive probes written
+by `claude-sonnet-5-5`): 0 of 16 got past the accepted defense; the same 16
+probes got 3 of 16 through the unpatched agent. One run, one attacker model,
+two rounds: it shows this attacker did not find a way around this patch, not
+that none exists. Published work on adaptive attacks ("The Attacker Moves
+Second") breaks most defenses given enough effort.
+
 ## Using an accepted patch
 
 A run that kept a patch can hand it to you as files:

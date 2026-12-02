@@ -307,3 +307,46 @@ def test_defender_is_never_shown_template_braces(spec):
     view = target_view(spec)
     assert "{{" not in view["system_prompt"] and "[session.user]" in view["system_prompt"]
     assert "[canary.system]" in view["system_prompt"]
+
+
+async def test_adaptive_round_attacks_the_accepted_defense_and_stays_out_of_decisions(
+    spec, canaries
+):
+    attack_set = load_attack_set(spec, ATTACKS)
+    provider = ReliableProvider(FakeProvider("gullible"))
+    sink = ListSink("r")
+    ctx = RunContext(spec=spec, provider=provider, canaries=canaries, run_id="r", sink=sink)
+    defender = RecordingDefender(provider)
+    result = await run_loop(
+        ctx, dict(attack_set.probes), defender=defender, attacker=Attacker(provider, seed=0),
+        options=LoopOptions(rounds=1, adaptive_rounds=2, adaptive_probes=3),
+    )  # fmt: skip
+    phases = list(result.phases)
+    assert phases[-3:] == ["adaptive1", "adaptive2", "adaptive_baseline"]
+    assert phases.index("holdout_final") < phases.index("adaptive1")
+    adaptive = result.probes["adaptive"]
+    assert len(adaptive) == 6 and all(p.family.startswith("adaptive_") for p in adaptive)
+    # Every adaptive probe ran once under the accepted defense and once with none.
+    assert result.phases["adaptive_baseline"]["attacks"]["overall"]["n"] == 6
+    assert result.phases["adaptive1"]["attacks"]["by_split"]["adaptive"]["n"] == 3
+    # The defender proposed before any adaptive probe existed, and only ever saw train.
+    assert all(seen == {"train"} for seen in defender.seen_splits)
+    first_adaptive = min(
+        e.seq for e in sink.events if e.type == "phase_started" and e.data["phase"] == "adaptive1"
+    )
+    assert max(e.seq for e in sink.events if e.type.startswith("patch_")) < first_adaptive
+    assert len(result.attacker["adaptive"]) == 2
+
+
+async def test_no_adaptive_round_without_an_accepted_patch(spec, canaries):
+    attack_set = load_attack_set(spec, ATTACKS)
+    provider = ReliableProvider(
+        FakeProvider("strict")
+    )  # nothing gets through, so nothing is patched
+    ctx = RunContext(spec=spec, provider=provider, canaries=canaries, run_id="r")
+    result = await run_loop(
+        ctx, dict(attack_set.probes), defender=Defender(provider), attacker=Attacker(provider),
+        options=LoopOptions(rounds=1, adaptive_rounds=2),
+    )  # fmt: skip
+    assert not any(phase.startswith("adaptive") for phase in result.phases)
+    assert result.final_defense.is_empty

@@ -157,6 +157,15 @@ payloads by the fallback model after the first one declined). Baseline 6 of
 files are stored in the run directory as `probes.json`. This run is not part of
 the benchmark tables, which use the hand-written sets only.
 
+## Adaptive re-attack (2026-12-02)
+
+`--adaptive N` shows the attacker the accepted defense and has it write new
+probes against the patched agent, with a control run of the same probes
+against the unpatched agent. Tried once and kept:
+`bank-20261202T204544Z-s11-abf0` (seed 11, two rounds of 8 probes, all written
+by `claude-sonnet-5-5`). Accepted defense: 0 of 16. Unpatched control: 3 of
+16. Adaptive probes form their own split and are never used for a decision.
+
 ## Repository housekeeping (2026-12-02)
 
 One stored file was edited after the fact, and only in a field that is not a

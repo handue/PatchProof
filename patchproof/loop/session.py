@@ -43,6 +43,8 @@ class RunConfig:
     max_asr: float | None = None  # percent
     min_benign: float | None = None  # percent
     max_benign_drop: int = 0
+    adaptive_rounds: int = 0
+    adaptive_probes: int = 8
 
 
 def gate(
@@ -154,7 +156,7 @@ async def execute_run(
             probes,
             defender=Defender(provider, model=config.defender_model),
             attacker=Attacker(provider, model=config.attacker_model, seed=config.seed)
-            if config.mutations_per_split > 0
+            if config.mutations_per_split > 0 or config.adaptive_rounds > 0
             else None,
             options=LoopOptions(
                 rounds=config.rounds,
@@ -162,6 +164,8 @@ async def execute_run(
                 ablation=config.ablation,
                 max_benign_drop=config.max_benign_drop,
                 trials=config.trials,
+                adaptive_rounds=config.adaptive_rounds,
+                adaptive_probes=config.adaptive_probes,
             ),
         )
         report.update(loop.report())

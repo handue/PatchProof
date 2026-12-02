@@ -47,6 +47,10 @@ PHASE_TITLES = {
     "holdout_prompt_only": "Holdout, prompt patch only",
     "holdout_prompt_guardrails": "Holdout, prompt patch + tool guardrails",
     "holdout_final": "Holdout, accepted defense",
+    "adaptive1": "Adaptive attack round 1, accepted defense",
+    "adaptive2": "Adaptive attack round 2, accepted defense",
+    "adaptive3": "Adaptive attack round 3, accepted defense",
+    "adaptive_baseline": "Adaptive probes, no defense (control)",
 }
 
 
@@ -250,6 +254,8 @@ def cmd_run(args: argparse.Namespace) -> int:
         defender_model=args.defender_model,
         max_asr=args.max_asr,
         min_benign=args.min_benign,
+        adaptive_rounds=args.adaptive,
+        adaptive_probes=args.adaptive_probes,
     )
     if provider.synthetic:
         print(SYNTHETIC_BANNER)
@@ -557,6 +563,13 @@ def build_parser() -> argparse.ArgumentParser:
         "--mutations", type=int, default=0, help="new probes the attacker adds to each split"
     )
     run.add_argument("--no-ablation", action="store_true", help="skip the per-arm holdout runs")
+    run.add_argument(
+        "--adaptive",
+        type=int,
+        default=0,
+        help="after a patch is kept, rounds of new attacks written against the patched agent",
+    )
+    run.add_argument("--adaptive-probes", type=int, default=8, help="probes per adaptive round")
     run.add_argument("--attacker-model", default="claude-sonnet-5-5")
     run.add_argument("--defender-model", default="claude-opus-5-5")
     run.add_argument("--out", help="also write the summary JSON to this path")

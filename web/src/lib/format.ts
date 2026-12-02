@@ -34,6 +34,9 @@ export const PHASE_LABELS: Record<string, string> = {
 
 export function phaseLabel(phase: string): string {
   if (PHASE_LABELS[phase]) return PHASE_LABELS[phase]
+  if (phase === 'adaptive_baseline') return 'Adaptive probes, no defense (control)'
+  const adaptive = /^adaptive(\d+)$/.exec(phase)
+  if (adaptive) return `Adaptive attack round ${adaptive[1]}, accepted defense`
   const round = /^round(\d+)$/.exec(phase)
   return round ? `Round ${round[1]}, candidate patch` : phase
 }

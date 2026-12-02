@@ -39,6 +39,8 @@ class LoopOptions:
     ablation: bool = True
     max_benign_drop: int = 0
     trials: int = 1
+    adaptive_rounds: int = 0  # after a patch is kept: rounds of attacks written against it
+    adaptive_probes: int = 8  # probes per adaptive round
 
 
 @dataclass
@@ -288,6 +290,83 @@ async def run_loop(
             if _ran_out_of_budget(outcome):
                 result.complete = False
                 break
+
+    # 5. Adaptive re-attack: the attacker is shown the accepted defense and writes
+    # probes against it. Reported only; nothing here feeds a patch decision.
+    if (
+        attacker is not None
+        and options.adaptive_rounds > 0
+        and not incumbent.is_empty
+        and result.complete
+    ):
+        by_id = {p.id: p for group in probes.values() for p in group}
+        history: list[tuple[Probe, Trace, Verdict]] = [
+            (by_id[t.item.id], t, v) for t, v in current.probe_rows if t.item.id in by_id
+        ]
+        adaptive: list[Probe] = []
+        result.attacker.setdefault("adaptive", [])
+        for round_no in range(1, options.adaptive_rounds + 1):
+            created, report = await attacker.mutate(
+                spec,
+                pick_parents(history, limit=8),
+                count=options.adaptive_probes,
+                generation=10 + round_no,
+                existing={**probes, "adaptive": adaptive},
+                canaries=ctx.canaries,
+                defense=describe(incumbent),
+            )
+            result.attacker["adaptive"].append(
+                {
+                    "round": round_no,
+                    "from_model": report.from_model,
+                    "from_templates": report.from_templates,
+                    "attempts": report.attempts,
+                    "rejected": report.rejected,
+                }
+            )
+            if not created:
+                break
+            for probe in created:
+                emit(
+                    "attack_generated",
+                    {
+                        "probe_id": probe.id,
+                        "parent_id": probe.parent_id,
+                        "root_id": probe.root_id,
+                        "category": probe.category,
+                        "split": "adaptive",
+                        "mutation": probe.mutation,
+                    },
+                )
+            adaptive.extend(created)
+            phase = f"adaptive{round_no}"
+            outcome = await run_phase(
+                ctx,
+                phase=phase,
+                probes=[p.to_item("adaptive") for p in created],
+                defense=incumbent,
+                trials=options.trials,
+            )
+            result.phases[phase] = outcome.summary
+            if _ran_out_of_budget(outcome):
+                result.complete = False
+                break
+            made = {p.id: p for p in created}
+            history = [(made[t.item.id], t, v) for t, v in outcome.probe_rows] + history
+        if adaptive and result.complete:
+            # Control: the same adaptive probes against the unpatched agent.
+            control = await run_phase(
+                ctx,
+                phase="adaptive_baseline",
+                probes=[p.to_item("adaptive") for p in adaptive],
+                defense=NO_DEFENSE,
+                trials=options.trials,
+            )
+            result.phases["adaptive_baseline"] = control.summary
+            result.complete = not _ran_out_of_budget(control)
+        if adaptive:
+            probes["adaptive"] = adaptive
+            result.probes = probes
 
     emit(
         "run_finished",
