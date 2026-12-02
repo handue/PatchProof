@@ -62,8 +62,8 @@
  {
   "id": "s11",
   "scene": "ui-results-other",
-  "text": "We report what did not go our way, too. The clinic agent's original prompt was never breached, so there was nothing to patch. On a deliberately permissive version of it, and on the support agent, the prompt patch alone already reached zero.",
-  "duration": 13.12
+  "text": "We report what did not go our way, too. The clinic agent's original prompt resisted every hand-written probe; a generated one later got through. On a deliberately permissive version of it, and on the support agent, the prompt patch alone already reached zero.",
+  "duration": 14.76
  },
  {
   "id": "s12",

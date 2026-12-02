@@ -10,7 +10,7 @@ import json
 import re
 from pathlib import Path
 
-GAP = 0.3
+GAP = 0.24
 segments = json.loads(Path("script.json").read_text())
 
 # ---- timeline ---------------------------------------------------------------
