@@ -38,6 +38,13 @@ during the hackathon build window (Dec 1 to Dec 7, 2026).
 | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) via @fontsource/jetbrains-mono | SIL OFL 1.1 | Typeface for code and traces |
 | [oxlint](https://github.com/oxc-project/oxc) | MIT | Lint (from the starter template) |
 
+## Container base images
+
+| Component | License | Used for |
+|---|---|---|
+| [`node:24-alpine`](https://hub.docker.com/_/node) (Docker Official Image) | MIT (Node.js), image contents under their own licenses | Build stage for the web UI |
+| [`python:3.12-slim`](https://hub.docker.com/_/python) (Docker Official Image) | PSF License (Python), image contents under their own licenses | Runtime image for the API and the built UI |
+
 ## Models and APIs
 
 | Component | Provider | Used for |
@@ -59,4 +66,5 @@ only; no figure from them is used in the product, README or results.
 ## Prior work that informed the design (no code reused)
 
 - AgentDojo (Debenedetti et al., 2024): utility-under-attack and targeted ASR as paired metrics.
+- promptfoo, garak and PyRIT: existing red-teaming tools that PatchProof is compared with in the README. None of them is a dependency.
 - Invariant Guardrails and Progent: tool-call policies expressed as declarative data and checked deterministically.
