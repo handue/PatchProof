@@ -9,6 +9,7 @@
       html, body { width: 1920px; height: 1080px; overflow: hidden; background: #0B0F14; }
       #root { position: relative; width: 1920px; height: 1080px; font-family: Inter, sans-serif; color: #E8EDF3; }
       .footage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; object-fit: contain; z-index: 1; }
+      .footage.band { height: 944px; }
       .card { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center;
         background: radial-gradient(circle, #16202C 1.5px, transparent 2px) 0 0 / 60px 60px, #0B0F14; }
       .col { width: 1420px; display: flex; flex-direction: column; gap: 44px; }
@@ -41,7 +42,7 @@
     <div id="root" data-composition-id="main" data-start="0" data-duration="178.77" data-width="1920" data-height="1080">
 <video id="v-ui-setup" class="clip footage" data-start="34.37" data-duration="12.89" data-track-index="0" src="assets/ui-setup.mp4" muted playsinline></video>
 <video id="v-terminal" class="clip footage" data-start="47.26" data-duration="15.77" data-track-index="0" src="assets/terminal.mp4" muted playsinline></video>
-<video id="v-ui-battle" class="clip footage" data-start="63.03" data-duration="30.31" data-track-index="0" src="assets/ui-battle.mp4" muted playsinline></video>
+<video id="v-ui-battle" class="clip footage band" data-start="63.03" data-duration="30.31" data-track-index="0" src="assets/ui-battle.mp4" muted playsinline></video>
 <video id="v-ui-trace" class="clip footage" data-start="93.34" data-duration="13.76" data-track-index="0" src="assets/ui-trace.mp4" muted playsinline></video>
 <video id="v-ui-trace-guard" class="clip footage" data-start="107.1" data-duration="7.96" data-track-index="0" src="assets/ui-trace-guard.mp4" muted playsinline></video>
 <video id="v-ui-results" class="clip footage" data-start="115.06" data-duration="19.48" data-track-index="0" src="assets/ui-results.mp4" muted playsinline></video>

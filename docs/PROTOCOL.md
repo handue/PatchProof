@@ -145,3 +145,13 @@ zero-width interval, which would overstate what five runs can show. No number
 changed.
 
 Total model spend on all real runs to this point: 3.23 USD.
+
+## Repository housekeeping (2026-12-02)
+
+One stored file was edited after the fact, and only in a field that is not a
+result: in `eval/results/clinic-20261202T181153Z-s0-56c0/manifest.json` the
+`spec.path` value, which pointed at a temporary directory on the machine that
+made the run, was replaced with a placeholder. The spec that run used is still
+stored beside it as `spec.yaml`, and no trace, verdict or number was touched.
+The git history was rewritten once to remove working notes that were never
+part of the product.

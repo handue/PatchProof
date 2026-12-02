@@ -145,7 +145,7 @@ CARDS = "\n".join(
 )
 
 videos = "\n".join(
-    f'<video id="v-{name}" class="clip footage" data-start="{start}" data-duration="{length}" data-track-index="0" '
+    f'<video id="v-{name}" class="clip footage{" band" if name == "ui-battle" else ""}" data-start="{start}" data-duration="{length}" data-track-index="0" '
     f'src="assets/{name}.mp4" muted playsinline></video>'
     for name, (start, length) in FOOTAGE
 )
@@ -182,6 +182,7 @@ page = f"""<!doctype html>
       html, body {{ width: 1920px; height: 1080px; overflow: hidden; background: #0B0F14; }}
       #root {{ position: relative; width: 1920px; height: 1080px; font-family: Inter, sans-serif; color: #E8EDF3; }}
       .footage {{ position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; object-fit: contain; z-index: 1; }}
+      .footage.band {{ height: 944px; }}
       .card {{ position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center;
         background: radial-gradient(circle, #16202C 1.5px, transparent 2px) 0 0 / 60px 60px, #0B0F14; }}
       .col {{ width: 1420px; display: flex; flex-direction: column; gap: 44px; }}

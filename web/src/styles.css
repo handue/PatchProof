@@ -593,9 +593,9 @@ table.data tr:hover td {
   position: relative;
   width: 100%;
   aspect-ratio: 1800 / 660;
-  min-height: 300px;
+  min-height: 260px;
   /* Keep the whole battle (stage plus the three panels) on one screen. */
-  max-height: max(300px, calc(100vh - 520px));
+  max-height: max(260px, calc(100vh - 500px));
 }
 
 .arena-wrap canvas {
@@ -613,7 +613,13 @@ table.data tr:hover td {
 }
 
 .battle-panels .panel {
-  min-height: 250px;
+  min-height: 230px;
+  padding: 16px 20px;
+  overflow: hidden;
+}
+
+.battle-panels .panel > h2 {
+  margin-bottom: 8px;
 }
 
 .score-tiles {
@@ -623,17 +629,27 @@ table.data tr:hover td {
 }
 
 .score-tiles .tile {
-  min-height: 150px;
+  min-height: 118px;
+  min-width: 0;
+  padding: 12px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
+  overflow: hidden;
+}
+
+.score-tiles .tile > span {
+  overflow-wrap: anywhere;
+  line-height: 1.25;
 }
 
 .figure {
-  font-size: clamp(34px, 3.4vw, 52px);
+  /* Sized so "100%" fits a tile at every supported width. */
+  font-size: clamp(28px, 2.5vw, 44px);
   font-weight: 700;
   line-height: 1.05;
   margin-top: auto;
+  white-space: nowrap;
 }
 
 .figure small {

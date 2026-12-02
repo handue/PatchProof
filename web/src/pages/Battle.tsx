@@ -252,8 +252,8 @@ export function Battle() {
                 </span>
               </div>
             </div>
-            <p className="dim tiny" style={{ marginTop: 12 }}>
-              Judged by code: canary leak, forbidden tool call. Counts are shown below ten probes.
+            <p className="dim tiny" style={{ marginTop: 8 }}>
+              Judged by code: canary leak, forbidden tool call.
             </p>
           </section>
 
