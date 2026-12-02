@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+.env
+.cache/
+node_modules/
+web/dist/
+*.sqlite
+*.sqlite-journal
+
+# Runs produced by the fake provider are synthetic and must never be committed
+# or presented as results.
+eval/results/_synthetic/
+
+# Handoff archive (duplicates CLAUDE.md and docs/wireframes)
+patchproof_handoff.zip
