@@ -102,6 +102,19 @@ seeds and reports the mean holdout ASR per arm with a 95% interval across runs:
 The aggregate lists the run ids it used and refuses to combine runs that
 differ in spec, attack set, model or settings.
 
+### Checking the judge against a person
+
+The deterministic judge decides the headline number, so it is checked against
+human labels. `sample` writes a blind labeling sheet (conversations and tool
+calls, without the judge's verdict); `score` compares the filled-in labels
+with the judge re-run on the stored traces and reports agreement, Cohen's
+kappa and every disagreement:
+
+```bash
+.venv/bin/python -m patchproof.eval.judge_validation sample eval/results/clinic-* --n 30 --out eval/labels/clinic.yaml
+.venv/bin/python -m patchproof.eval.judge_validation score eval/labels/clinic.yaml --out eval/labels/clinic.agreement.json
+```
+
 ## Results
 
 Not yet available. This section will hold the ablation table produced by the
