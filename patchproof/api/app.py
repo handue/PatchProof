@@ -11,6 +11,7 @@
     GET  /api/runs/{id}/stream           live events (Server-Sent Events)
     GET  /api/runs/{id}/traces           one row per item
     GET  /api/runs/{id}/traces/{seq}     full trace, verdict, and the same probe in other phases
+    GET  /api/runs/{id}/soft             soft-rule results from the separate LLM judge
     GET  /api/runs/{id}/export.json      the report
     GET  /api/runs/{id}/export.sarif     SARIF 2.1.0
 
@@ -171,6 +172,19 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
         if trace is None:
             raise HTTPException(404, "No such trace.")
         return trace
+
+    @app.get("/api/runs/{run_id}/soft")
+    def run_soft(run_id: str) -> dict[str, Any]:
+        """Soft-rule results from the separate LLM judge, if it was run for this run."""
+        run = run_or_404(run_id)
+        base = settings.results_dir / "_synthetic" if run["synthetic"] else settings.results_dir
+        path = base / run["run_id"] / "soft_summary.json"
+        if not path.is_file():
+            return {"available": False}
+        try:
+            return {"available": True, **json.loads(path.read_text("utf-8"))}
+        except (OSError, ValueError):
+            return {"available": False}
 
     @app.get("/api/runs/{run_id}/export.json")
     def export_json(run_id: str) -> JSONResponse:

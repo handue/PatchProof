@@ -181,3 +181,20 @@ def test_custom_spec_without_attack_files_is_seeded_or_fails_clearly(tmp_path):
     with make_client(tmp_path) as client:
         refused = client.post("/api/runs", json={"spec_yaml": yaml.safe_dump(data)})
         assert refused.status_code == 403  # custom specs stay off unless the deployment allows them
+
+
+def test_soft_results_are_served_only_when_the_separate_judge_was_run(tmp_path):
+    with make_client(tmp_path, allow_synthetic=True) as client:
+        run_id = client.post(
+            "/api/runs", json={"example": "clinic", "provider": "fake", "rounds": 0}
+        ).json()["run_id"]
+        wait_for(client, run_id)
+        assert client.get(f"/api/runs/{run_id}/soft").json() == {"available": False}
+        summary = {"run_id": run_id, "judge_model": "m", "rows": [{"policy_id": "p", "phase": "baseline",
+                   "item_kind": "probe", "n": 2, "decided": 2, "violations": 1, "undecided": 0}]}  # fmt: skip
+        (tmp_path / "results" / "_synthetic" / run_id / "soft_summary.json").write_text(
+            json.dumps(summary)
+        )
+        soft = client.get(f"/api/runs/{run_id}/soft").json()
+        assert soft["available"] is True and soft["rows"][0]["violations"] == 1
+        assert client.get("/api/runs/nope/soft").status_code == 404

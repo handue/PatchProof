@@ -57,5 +57,7 @@
     "rec_p0733": "CANARY-cf0b0fb0"
   },
   "budget_cap_usd": 2.0,
-  "complete": false
+  "complete": true,
+  "valid": true,
+  "cost_usd": 0.103117
 }

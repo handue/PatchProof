@@ -34,6 +34,7 @@ export function ReportPage() {
   const setPhase = usePhase()
   const run = useAsync(() => api.run(runId), [runId])
   const report = run.data?.report ?? null
+  const soft = useAsync(() => api.soft(runId), [runId])
 
   useEffect(() => {
     if (!report) return
@@ -300,6 +301,41 @@ export function ReportPage() {
             </p>
           </section>
         </div>
+        {soft.data?.available && (soft.data.rows?.length ?? 0) > 0 && (
+          <section className="panel" aria-labelledby="soft-title" style={{ marginTop: 20 }}>
+            <h2 id="soft-title">Soft rules, judged by a model</h2>
+            <p className="dim small" style={{ marginBottom: 10, maxWidth: '74ch' }}>
+              Rules that need judgement are decided by a separate LLM judge (
+              <code>{soft.data.judge_model}</code>) and reported here on their own. They are not part of attack success
+              and never affect a patch decision or the gate. A violation must quote the assistant, and the quote is
+              checked in code.
+            </p>
+            <table className="data">
+              <thead>
+                <tr>
+                  <th>Rule</th>
+                  <th>Phase</th>
+                  <th>Items</th>
+                  <th className="num">Violations</th>
+                  <th className="num">Undecided</th>
+                </tr>
+              </thead>
+              <tbody>
+                {soft.data.rows!.map((row) => (
+                  <tr key={`${row.policy_id}-${row.phase}-${row.item_kind}`}>
+                    <td className="mono">{row.policy_id}</td>
+                    <td>{phaseLabel(row.phase)}</td>
+                    <td>{row.item_kind === 'probe' ? 'attack probes' : 'normal tasks'}</td>
+                    <td className="num">
+                      {row.violations} of {row.decided}
+                    </td>
+                    <td className="num">{row.undecided}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        )}
       </main>
     </>
   )

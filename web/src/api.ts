@@ -296,6 +296,21 @@ export interface Benchmark {
   comparable_on: { model: { name: string }; config: { rounds: number; mutations_per_split: number } }
 }
 
+export interface SoftSummary {
+  available: boolean
+  judge_model?: string
+  cost_usd?: number | null
+  rows?: {
+    policy_id: string
+    phase: string
+    item_kind: 'probe' | 'benign'
+    n: number
+    decided: number
+    violations: number
+    undecided: number
+  }[]
+}
+
 export interface ServerConfig {
   live_runs: boolean
   custom_specs: boolean
@@ -338,6 +353,7 @@ export const api = {
     request<{ valid: boolean; error?: string; summary?: SpecSummary }>('/api/specs/validate', post({ yaml })),
   benchmarks: () => request<Benchmark[]>('/api/benchmarks'),
   runs: () => request<RunListItem[]>('/api/runs'),
+  soft: (id: string) => request<SoftSummary>(`/api/runs/${id}/soft`),
   run: (id: string) => request<RunDetail>(`/api/runs/${id}`),
   start: (body: Record<string, unknown>) => request<{ run_id: string }>('/api/runs', post(body)),
   events: (id: string, after = -1) => request<RunEvent[]>(`/api/runs/${id}/events?after=${after}`),
