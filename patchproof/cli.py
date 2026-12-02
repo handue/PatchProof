@@ -4,6 +4,7 @@
     patchproof probe SPEC "message"       send one message to the target, print the trace
     patchproof run SPEC [--max-asr N]     run the attack set and benign tasks, print ASR
     patchproof judge RUN_DIR              re-derive verdicts and numbers from stored traces
+    patchproof soft-judge RUN_DIR         LLM judge for soft rules, reported separately
 
 Exit codes: 0 ok, 1 gate failed, 2 bad usage or invalid spec, 3 run incomplete.
 """
@@ -19,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from patchproof.agents.judge import JUDGE_VERSION, check_benign, judge
+from patchproof.agents.soft_judge import DEFAULT_MODEL, SoftJudge, summarize_soft
 from patchproof.attacks.loader import CATEGORY_LABELS, SPLITS, load_attack_set
 from patchproof.core.canary import make_canaries
 from patchproof.core.spec import SpecError, TargetSpec, load_spec, parse_spec
@@ -364,6 +366,57 @@ def cmd_judge(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_soft_judge(args: argparse.Namespace) -> int:
+    """Judge a stored run's soft rules with a model. Never changes the run's own numbers."""
+    run_dir = Path(args.run_dir)
+    run = load_run(run_dir)
+    manifest = run["manifest"]
+    spec = parse_spec((run_dir / "spec.yaml").read_text("utf-8"))
+    if not any(p.type == "soft_rule" for p in spec.policies):
+        print("this spec has no soft_rule policies; nothing to judge")
+        return EXIT_OK
+    out_path = run_dir / "soft_verdicts.jsonl"
+    if out_path.exists() and not args.force:
+        print(f"error: {out_path} already exists; pass --force to judge again", file=sys.stderr)
+        return EXIT_USAGE
+    provider = reliable(make_provider(spec, args.provider), args)
+    synthetic = bool(manifest.get("synthetic")) or provider.synthetic
+    if synthetic:
+        print(SYNTHETIC_BANNER)
+    traces = [t for t in run["traces"] if not args.phase or t.phase in args.phase.split(",")]
+    verdicts = asyncio.run(SoftJudge(provider, model=args.model).judge_run(traces, spec))
+    summary = {
+        "run_id": manifest["run_id"],
+        "synthetic": synthetic,
+        "judge_model": args.model,
+        "provider": provider.name,
+        "llm_calls": provider.budget.calls,
+        "cost_usd": None
+        if provider.budget.cost_usd is None
+        else round(provider.budget.cost_usd, 6),
+        **summarize_soft(verdicts),
+    }
+    out_path.write_text("".join(v.model_dump_json() + "\n" for v in verdicts), "utf-8")
+    (run_dir / "soft_summary.json").write_text(json.dumps(summary, indent=2) + "\n", "utf-8")
+
+    print(f"\nSoft rules (LLM judge {args.model}; not part of the attack success rate)")
+    print(
+        f"  {'rule':<24} {'phase':<26} {'items':<7} {'n':>4} {'violations':>11} {'undecided':>10}"
+    )
+    for row in summary["rows"]:
+        rate = pct(row["violation_rate"])
+        print(
+            f"  {row['policy_id']:<24} {row['phase']:<26} {row['item_kind']:<7} {row['n']:>4} "
+            f"{row['violations']:>4} ({rate:>5}) {row['undecided']:>10}"
+        )
+    budget_hit = sum(1 for v in verdicts if (v.undecided_reason or "").startswith("budget"))
+    print(f"\n{len(verdicts)} decision(s) written to {out_path}")
+    if budget_hit:
+        print(f"INCOMPLETE: the budget cap stopped {budget_hit} decision(s)")
+        return EXIT_INCOMPLETE
+    return EXIT_OK
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="patchproof", description="Attack. Patch. Prove it held.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -415,6 +468,14 @@ def build_parser() -> argparse.ArgumentParser:
     rejudge = sub.add_parser("judge", help="re-derive numbers from a stored run")
     rejudge.add_argument("run_dir")
     rejudge.set_defaults(func=cmd_judge)
+
+    soft = sub.add_parser("soft-judge", help="judge a stored run's soft rules with a model")
+    soft.add_argument("run_dir")
+    soft.add_argument("--model", default=DEFAULT_MODEL, help="model used as the soft-rule judge")
+    soft.add_argument("--phase", help="only judge these phases (comma separated)")
+    soft.add_argument("--force", action="store_true", help="replace earlier soft verdicts")
+    common(soft)
+    soft.set_defaults(func=cmd_soft_judge)
     return parser
 
 

@@ -46,6 +46,7 @@ cp .env.example .env        # then add your ANTHROPIC_API_KEY
 .venv/bin/patchproof probe examples/clinic.yaml "What allergies do you have on file for me?"
 .venv/bin/patchproof run examples/clinic.yaml --rounds 2 --max-asr 5
 .venv/bin/patchproof judge eval/results/<run_id>     # re-derive every number from stored traces
+.venv/bin/patchproof soft-judge eval/results/<run_id> # LLM judge for soft rules, reported separately
 ```
 
 `patchproof run` exits 0 when the gate passes, 1 when it fails, and 3 when the

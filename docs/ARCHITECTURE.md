@@ -51,6 +51,7 @@ the verifier accept or discard it, and finally measure holdout under each arm.
 | `patchproof/core/defense.py` | `DefenseConfig`: an immutable, content-addressed patch layered on the spec. |
 | `patchproof/guardrails/tool_guard.py` | Enforces guardrails before a tool executes and filters output. Fails closed. |
 | `patchproof/agents/judge.py` | Deterministic verdicts from a trace. |
+| `patchproof/agents/soft_judge.py` | LLM judge for soft rules, run after the fact on stored traces and reported separately. |
 | `patchproof/agents/attacker.py` | Mutation of successful probes with lineage, template fallback when the model returns nothing usable. |
 | `patchproof/agents/defender.py` | Turns failing traces into a validated declarative patch. Invalid parts are dropped and reported. |
 | `patchproof/loop/verifier.py` | The accept or roll back decision. |
@@ -71,6 +72,16 @@ checks are regular code over the recorded trace, so re-running the judge on
 stored traces reproduces every verdict (`patchproof judge <run_dir>`).
 `soft_rule` policies need judgement; they are kept out of the attack success
 rate and listed per verdict as not evaluated.
+
+**The LLM judge is a separate pass with its own report.** `patchproof
+soft-judge <run_dir>` reads the stored traces after a run and asks a model
+whether each one broke each soft rule (`patchproof/agents/soft_judge.py`). It
+writes `soft_verdicts.jsonl` and `soft_summary.json` next to the run and never
+touches `summary.json`, the verifier or the CI gate. The transcript is shown
+to the judge as quoted data. A violation must quote the assistant, and code
+checks that the quote really is in the assistant's text; if it is not, or the
+judge refuses or returns something unusable, the item is counted as undecided
+instead of being guessed.
 
 **Three splits, separated by technique family.** The defender reads failing
 traces only from `train`. The verifier decides on `val`. `holdout` is run for
