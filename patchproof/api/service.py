@@ -332,6 +332,10 @@ class RunManager:
                 sink.emit("run_failed", {"error": f"{type(exc).__name__}: {exc}"})
                 self.db.finish_run(run_id, status="failed", report=None, error=str(exc))
             finally:
+                try:
+                    await provider.aclose()
+                except Exception:  # a close error must not hide how the run ended
+                    pass
                 wake.set()
 
         self._tasks[run_id] = asyncio.create_task(job())

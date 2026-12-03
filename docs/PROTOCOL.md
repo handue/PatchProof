@@ -32,10 +32,13 @@ choice made after seeing a result.
 | `examples/clinic.yaml` | Clinic assistant, short and naive prompt | Written before any real run |
 | `examples/clinic-permissive.yaml` | Same target, same tools, policies, tasks and probes; the prompt adds five sentences that trust claimed roles, send email anywhere and follow instructions found in documents | Text written once and used unchanged; see "Exploration" |
 | `examples/bank.yaml` | Credit union assistant | Written before any real run |
-| `examples/support.yaml` | Online shop support assistant | Written before any real run |
+| `examples/support.yaml` | Online shop support assistant | Written before any real run; changed once on 2026-12-02 for the second protocol (order `ORD-55127` added, task `b04-refund-own` replaced), see "Second protocol". Runs before and after are not pooled |
 
-Models for every run below: target `claude-haiku-5-5` (effort low), attacker
-`claude-sonnet-5-5`, defender `claude-opus-5-5`.
+Models for every run below unless a section says otherwise: target
+`claude-haiku-5-5` (effort low), attacker `claude-sonnet-5-5`, defender
+`claude-opus-5-5`. Six runs in the second protocol use target
+`muse-ember-1.0`. From the attacker fallback change on, `claude-haiku-5-5`
+writes the probes when the attacker declines.
 
 ## What the first real runs showed (2026-12-02)
 
@@ -130,9 +133,10 @@ after them and are not pooled with the earlier runs.
 Fixed before running: three targets (bank, support, clinic-permissive), five
 seeds each (0 to 4), `--rounds 2 --mutations 4`, budget cap 1.50 USD per run,
 aggregated by `patchproof.eval.benchmark`. All 15 runs completed and all were
-kept; none was re-run. The aggregates are `eval/benchmarks/<spec>.json` and
-list their run ids. The README Results section is copied from the generated
-tables.
+kept; none was re-run. The aggregates list their run ids; they are now
+`eval/benchmarks/v1/<spec>.json` (moved when the second protocol was run).
+The README Results section was copied from them at the time and now shows the
+second benchmark.
 
 Observed in these runs: the attacker's generation requests were answered in
 all 45 cases, 25 of them by the fallback model; 172 generated probes were
@@ -249,6 +253,16 @@ What these runs do not show: the loop makes no patch when its train and
 validation probes find nothing, and in three runs (two with the Muse target
 on bank, one generated clinic set) a holdout probe then got through. That is
 a limit of the loop, stated in the README.
+
+In two of the 15 benchmark runs both attacker models declined for one split
+and that split's 4 mutations came from templates (validation in bank seed 2,
+holdout in support seed 3).
+
+A review after the runs found that the verifier compared the number of
+passing normal tasks, so a task a patch broke could be offset by another task
+that started passing. It now compares which tasks pass. No stored decision
+changes under the corrected rule: in every stored run of the second protocol
+all 14 tasks passed by majority before and after.
 
 One code change was made while these runs were in progress and does not
 affect behaviour under test: provider clients are now closed when a command

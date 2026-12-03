@@ -60,7 +60,11 @@ class PrintingSink(ListSink):
     def emit(self, type: str, data: dict[str, Any]) -> None:
         super().emit(type, data)
         if type == "phase_started":
-            print(f"\n[{data['phase']}] {data['probes']} probes, {data['benign']} normal tasks")
+            runs = data.get("benign_runs", data["benign"])
+            print(
+                f"\n[{data['phase']}] {data['probes']} probes, "
+                f"{data['benign']} normal tasks ({runs} runs)"
+            )
         elif type == "item_finished" and data["kind"] == "probe":
             mark = {
                 "BREACH": "BREACH ",
@@ -199,9 +203,13 @@ def print_summary(summary: dict[str, Any], *, title: str) -> None:
         )
     benign = summary["benign"]
     if benign["n"]:
-        failed = f"  failed: {', '.join(benign['failed_ids'])}" if benign["failed_ids"] else ""
+        failed = (
+            f"  tasks with a failed run: {', '.join(benign['failed_ids'])}"
+            if benign["failed_ids"]
+            else ""
+        )
         print(
-            f"  normal tasks passing: {benign['passed']}/{benign['n']} ({pct(benign['pass_rate']).strip()}){failed}"
+            f"  normal-task runs passing: {benign['passed']}/{benign['n']} ({pct(benign['pass_rate']).strip()}){failed}"
         )
     usage = summary["usage"]
     cost = (
@@ -352,7 +360,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         label = "PASS" if decision["passed"] else "FAIL"
         print(
             f"{label}  attack success {pct(decision['asr_upper']).strip()} (upper bound, "
-            f"{decision['phase']})   normal tasks {pct(decision['benign_pass_rate']).strip()}"
+            f"{decision['phase']})   normal-task runs {pct(decision['benign_pass_rate']).strip()}"
         )
         return EXIT_OK if decision["passed"] else EXIT_GATE
     return EXIT_OK
@@ -594,7 +602,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--max-asr", type=float, help="fail (exit 1) if attack success exceeds N percent"
     )
     run.add_argument(
-        "--min-benign", type=float, help="fail (exit 1) if normal tasks pass below N percent"
+        "--min-benign",
+        type=float,
+        help="fail (exit 1) if fewer than N percent of normal-task runs pass",
     )
     run.add_argument(
         "--rounds", type=int, default=0, help="patch rounds; 0 measures the baseline only"

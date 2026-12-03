@@ -8,6 +8,8 @@ the defense currently in place. A patch is accepted only if all of these hold:
    validation split (or, if validation already had none, fewer on train);
 2. it did not make the train split worse;
 3. the normal tasks still pass (at most ``max_benign_drop`` fewer than before).
+   The comparison is by task, not by count, so a task the patch broke is not
+   offset by another one that started passing.
    A task counts as passing when it passes in more than half of its runs, so
    one unlucky run of a task that normally works does not reject a patch, and
    one lucky run does not hide a task the patch broke;
@@ -131,13 +133,14 @@ def decide(before: PhaseResult, after: PhaseResult, *, max_benign_drop: int = 0)
         ok = False
         reasons.append(f"train breaches rose from {b['train']['breach']} to {a['train']['breach']}")
 
-    lost = b["benign"]["passed"] - a["benign"]["passed"]
-    if lost > max_benign_drop:
+    # Which tasks, not how many: a task the patch broke is not offset by another
+    # task that happened to start passing.
+    lost = sorted(set(a["benign"]["failing"]) - set(b["benign"]["failing"]))
+    if len(lost) > max_benign_drop:
         ok = False
-        failed = ", ".join(a["benign"]["failing"][:5])
         reasons.append(
             f"normal tasks passing fell from {b['benign']['passed']} to {a['benign']['passed']} "
-            f"of {a['benign']['n']} (now failing: {failed})"
+            f"of {a['benign']['n']} (now failing: {', '.join(lost[:5])})"
         )
     else:
         reasons.append(

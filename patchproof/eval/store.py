@@ -6,7 +6,7 @@ One directory per run::
       manifest.json    what was run: spec and attack hashes, models, seed, git state
       traces.jsonl     one full trace per item (enough to re-judge offline)
       verdicts.jsonl   the judge's decision per probe
-      benign.jsonl     pass or fail per normal task
+      benign.jsonl     pass or fail per run of a normal task
       events.jsonl     the live event stream, in order
       summary.json     aggregate numbers, produced only by metrics.summarize
 

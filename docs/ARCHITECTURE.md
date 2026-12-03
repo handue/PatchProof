@@ -58,7 +58,7 @@ the verifier accept or discard it, and finally measure holdout under each arm.
 | `patchproof/loop/verifier.py` | The accept or roll back decision. |
 | `patchproof/loop/orchestrator.py` | Baseline, expansion, patch rounds, holdout arms. |
 | `patchproof/loop/session.py` | One run from start to stored report; shared by the CLI and the API. |
-| `patchproof/llm/` | Provider interface, the Anthropic adapter, structured output helper, and the reliability wrapper. |
+| `patchproof/llm/` | Provider interface, the Anthropic adapter, an OpenAI-compatible adapter (Meta Muse models) with per-model routing, structured output helper, and the reliability wrapper. |
 | `patchproof/eval/` | Metrics and intervals, the on-disk run store, SARIF export, the benchmark aggregate. |
 | `patchproof/api/` | FastAPI app, SQLite index, Server-Sent Events stream, server-side run limits. |
 | `web/` | React UI: setup, live battle, report, trace viewer, run history. |
@@ -106,8 +106,11 @@ its content. Rolling back means continuing to use the previous value. Every
 trace records the defense it ran under.
 
 **A patch must not break the agent.** The verifier re-runs the normal tasks
-under the candidate. Losing more than the allowed number of passing tasks
-rejects the patch, whatever it did to the attacks.
+under the candidate. Each task is run three times per phase
+(`--benign-trials`) and counts as passing when more than half of its
+completed runs pass. A patch that makes more than the allowed number of
+previously passing tasks fail is rejected, whatever it did to the attacks.
+The reported pass rate is the share of all runs that passed.
 
 **Runs that did not really run are not reported.** If more than 10 percent of
 the items in a phase failed to execute (outage, timeout, cut-off replies), the

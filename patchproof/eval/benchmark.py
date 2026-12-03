@@ -290,7 +290,7 @@ def render_markdown(result: dict[str, Any]) -> str:
         f"Spec `{result['spec']}`, {len(result['run_ids'])} run(s), holdout probes only. "
         "ASR is the mean over runs with a 95% t-interval across runs.",
         "",
-        "| Arm | Runs | Holdout ASR (mean) | 95% CI | Pooled breaches | Normal tasks passing |"
+        "| Arm | Runs | Holdout ASR (mean) | 95% CI | Pooled breaches | Normal-task runs passing |"
         " Added latency (p50) |",
         "|---|---|---|---|---|---|---|",
     ]

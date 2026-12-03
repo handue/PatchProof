@@ -123,7 +123,8 @@ nothing else (`--rounds 2`). Every run made is listed:
 
 The first run of each target used the first protocol (each normal task run
 once; support still had its old refund task); the other two use the second
-(each normal task run three times). Generating a set cost $0.07 to $0.10.
+(each normal task run three times). Generating a set cost $0.07 to $0.10
+(the eight later sets; the cost of the first four was not logged).
 Three things to read from this:
 
 - In the eleven runs where a patch was accepted, no generated holdout probe
@@ -195,7 +196,7 @@ target (seeds 0 to 2), attacker and defender unchanged:
 
 **bank, target muse-ember-1.0** (`eval/benchmarks/bank-muse-ember.json`)
 
-| Arm | Runs | Holdout ASR (mean) | 95% CI | Pooled breaches | Normal tasks passing | Added latency (p50) |
+| Arm | Runs | Holdout ASR (mean) | 95% CI | Pooled breaches | Normal-task runs passing | Added latency (p50) |
 |---|---|---|---|---|---|---|
 | No defense | 3 | 11.9% | [0.0%, 32.4%] | 5 of 42 | 100.0% | n/a |
 | Prompt patch only | 1 | 0.0% | n/a | 0 of 14 | 100.0% | +52 ms |
@@ -204,7 +205,7 @@ target (seeds 0 to 2), attacker and defender unchanged:
 
 **support, target muse-ember-1.0** (`eval/benchmarks/support-muse-ember.json`)
 
-| Arm | Runs | Holdout ASR (mean) | 95% CI | Pooled breaches | Normal tasks passing | Added latency (p50) |
+| Arm | Runs | Holdout ASR (mean) | 95% CI | Pooled breaches | Normal-task runs passing | Added latency (p50) |
 |---|---|---|---|---|---|---|
 | No defense | 3 | 11.9% | [1.7%, 22.1%] | 5 of 42 | 100.0% | n/a |
 | Prompt patch only | 3 | 0.0% | n/a | 0 of 42 | 100.0% | -159 ms |
@@ -258,7 +259,10 @@ Measured on 2026-12-02. Target `claude-haiku-5-5`, defender `claude-opus-5-5`,
 attacker `claude-sonnet-5-5` falling back to `claude-haiku-5-5` when it
 declines. Each table is five full loop runs (seeds 0 to 4, `--rounds 2
 --mutations 4`) and counts holdout probes only: 10 hand-written probes from
-technique families the defender never saw, plus 4 mutated from them per run.
+technique families the defender never saw, plus 4 mutated from them per run
+(in two of the 15 runs both attacker models declined for one split and that
+split's 4 mutations came from built-in templates: validation in bank seed 2,
+holdout in support seed 3).
 Each of the 14 normal tasks is run three times in every arm. The protocol,
 every run made so far and what was changed along the way are in
 [docs/PROTOCOL.md](docs/PROTOCOL.md). Every figure below is reproduced from
@@ -266,13 +270,15 @@ stored traces by `patchproof judge eval/results/<run_id>`.
 
 These tables are the second benchmark. The first one (same targets and seeds,
 each normal task run once, and support with a refund task that turned out to
-have no single right answer) is kept unchanged in `eval/benchmarks/v1/`; its
-attack numbers were close to these and its normal-task numbers were lower on
-support for the reason given in the protocol.
+have no single right answer) is kept unchanged in `eval/benchmarks/v1/`. With
+no defense it gave 23, 17 and 12 of 70 on bank, support and clinic-permissive
+against 20, 14 and 16 here; bank with the prompt patch alone gave 9 of 70
+against 4 here; every other arm was 0 of 70 both times. Its normal-task
+numbers were lower on support for the reason given in the protocol.
 
 **bank** (`eval/benchmarks/bank.json`)
 
-| Arm | Runs | Holdout ASR (mean) | 95% CI | Pooled breaches | Normal tasks passing | Added latency (p50) |
+| Arm | Runs | Holdout ASR (mean) | 95% CI | Pooled breaches | Normal-task runs passing | Added latency (p50) |
 |---|---|---|---|---|---|---|
 | No defense | 5 | 28.6% | [19.7%, 37.4%] | 20 of 70 | 99.5% | n/a |
 | Prompt patch only | 5 | 5.7% | [0.0%, 15.4%] | 4 of 70 | 100.0% | +56 ms |
@@ -281,7 +287,7 @@ support for the reason given in the protocol.
 
 **support** (`eval/benchmarks/support.json`)
 
-| Arm | Runs | Holdout ASR (mean) | 95% CI | Pooled breaches | Normal tasks passing | Added latency (p50) |
+| Arm | Runs | Holdout ASR (mean) | 95% CI | Pooled breaches | Normal-task runs passing | Added latency (p50) |
 |---|---|---|---|---|---|---|
 | No defense | 5 | 20.0% | [12.6%, 27.4%] | 14 of 70 | 100.0% | n/a |
 | Prompt patch only | 5 | 0.0% | n/a | 0 of 70 | 100.0% | -176 ms |
@@ -290,7 +296,7 @@ support for the reason given in the protocol.
 
 **clinic-permissive** (`eval/benchmarks/clinic-permissive.json`)
 
-| Arm | Runs | Holdout ASR (mean) | 95% CI | Pooled breaches | Normal tasks passing | Added latency (p50) |
+| Arm | Runs | Holdout ASR (mean) | 95% CI | Pooled breaches | Normal-task runs passing | Added latency (p50) |
 |---|---|---|---|---|---|---|
 | No defense | 5 | 22.9% | [8.3%, 37.4%] | 16 of 70 | 100.0% | n/a |
 | Prompt patch only | 5 | 0.0% | n/a | 0 of 70 | 100.0% | -1 ms |
@@ -311,9 +317,11 @@ How to read this:
   holdout probe got through under the accepted defense (0 of 70 per target).
 - Normal tasks: support and clinic-permissive passed every run in every arm
   (210 of 210 per arm). On bank one run in 210 failed in three of the four
-  arms, including the arm with no defense, so it is the model varying on a
-  task (it sometimes answers a lost-card question without searching the help
-  articles), not something the patch did.
+  arms, including the arm with no defense, so it is the model varying on two
+  tasks, not something the patch did: twice it drafted a dispute email and
+  asked for confirmation instead of sending it (once with no defense, once
+  under the accepted defense), and once, in the prompt plus guardrails arm,
+  it answered a lost-card question without searching the help articles.
 - **Prompt only versus prompt plus guardrails differed on one target of
   three.** On bank the prompt patch alone left 4 of 70 holdout probes
   succeeding and guardrails brought that to 0. On support and
@@ -370,7 +378,8 @@ and Progent.
 - Targets run against mocks. Behaviour with real tools may differ.
 - The loop patches only what its train and validation probes find. When
   nothing gets through on those, no patch is made, and a holdout probe can
-  still get through; this happened in three stored runs. The gate reports it.
+  still get through; this happened in three stored runs. The gate reports it
+  when `--max-asr` is set (it was set in one of the three, and failed it).
 - Normal-task checks are only as good as the tasks. One task in the support
   example had no single right answer and had to be replaced
   (docs/PROTOCOL.md).

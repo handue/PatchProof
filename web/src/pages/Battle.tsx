@@ -236,7 +236,7 @@ export function Battle() {
                 </span>
               </div>
               <div className="tile">
-                <span className="dim small">Normal tasks</span>
+                <span className="dim small">Normal-task runs</span>
                 <span className="figure green">{shown ? share(shown.benignPassed, shown.benignDone) : '--'}</span>
                 <span className="dim small">
                   {current !== 'baseline' && baseline

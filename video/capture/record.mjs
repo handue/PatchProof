@@ -86,10 +86,10 @@ await shot('ui-results-other', segs['ui-results-other'], async (page) => {
   await page.evaluate(() => document.getElementById('others-title')?.scrollIntoView({ block: 'center' }))
 }, async (page) => {
   await sleep(4200)
-  const y = await page.evaluate(() => document.getElementById('bench-clinic-permissive').getBoundingClientRect().top + window.scrollY - 20)
+  const y = await page.evaluate(() => document.getElementById('bench-clinic-permissive-claude-haiku-5-5').getBoundingClientRect().top + window.scrollY - 20)
   await smoothScroll(page, y, 1600)
   await sleep(2200)
-  const y2 = await page.evaluate(() => document.getElementById('bench-support').getBoundingClientRect().top + window.scrollY - 40)
+  const y2 = await page.evaluate(() => document.getElementById('bench-support-claude-haiku-5-5').getBoundingClientRect().top + window.scrollY - 40)
   await smoothScroll(page, y2, 1600)
 }, { width: 1120, height: 630, deviceScaleFactor: 1920 / 1120 })
 

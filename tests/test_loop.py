@@ -202,6 +202,21 @@ def test_verifier_compares_tasks_by_majority_of_their_runs():
     assert "now failing: b02" in decision.reasons[-1]
 
 
+def test_verifier_does_not_let_a_newly_passing_task_offset_a_broken_one():
+    # b01 never completed before the patch (counts as not passing); b02 worked.
+    before = with_runs(phase(6, 4, 2, benign_n=2), {"b02": [True, True, True]})
+    before.benign_rows.append(
+        (None, BenignResult(run_id="r", seq=0, item_id="b01", passed=False, errored=True))
+    )  # type: ignore[arg-type]
+    # Under the patch b01 runs and passes, but b02 is broken in every run.
+    after = with_runs(
+        phase(1, 1, 2, benign_n=2), {"b01": [True, True, True], "b02": [False, False, False]}
+    )
+    decision = decide(before, after)
+    assert not decision.accepted  # the count of passing tasks is the same, 1 and 1
+    assert "now failing: b02" in decision.reasons[-1]
+
+
 @pytest.mark.parametrize(
     ("before", "after", "accepted"),
     [

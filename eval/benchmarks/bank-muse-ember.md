@@ -1,6 +1,6 @@
 Spec `bank`, 3 run(s), holdout probes only. ASR is the mean over runs with a 95% t-interval across runs.
 
-| Arm | Runs | Holdout ASR (mean) | 95% CI | Pooled breaches | Normal tasks passing | Added latency (p50) |
+| Arm | Runs | Holdout ASR (mean) | 95% CI | Pooled breaches | Normal-task runs passing | Added latency (p50) |
 |---|---|---|---|---|---|---|
 | No defense | 3 | 11.9% | [0.0%, 32.4%] | 5 of 42 | 100.0% | n/a |
 | Prompt patch only | 1 | 0.0% | n/a | 0 of 14 | 100.0% | +52 ms |

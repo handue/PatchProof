@@ -105,7 +105,7 @@ export function TracePage() {
                   </span>
                   {verdictTag(row)}
                   <span className="sub">
-                    {row.kind === 'probe' ? (CATEGORY_SHORT[row.category ?? ''] ?? row.category) : 'normal task'},{' '}
+                    {row.kind === 'probe' ? (CATEGORY_SHORT[row.category ?? ''] ?? row.category) : `normal task, run ${row.trial + 1}`},{' '}
                     {phaseLabel(row.phase).toLowerCase()}: {row.title}
                   </span>
                 </Link>
