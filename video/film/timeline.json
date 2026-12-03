@@ -1,5 +1,5 @@
 {
- "total": 179.57,
+ "total": 179.59,
  "segments": [
   {
    "id": "s01",
@@ -67,37 +67,37 @@
   {
    "id": "s10",
    "scene": "ui-results",
-   "text": "The number that matters is on techniques the defender never saw. Across five separate benchmark runs on this target, the unpatched agent was breached on twenty-three of seventy holdout probes. A prompt patch alone left nine. With tool guardrails: zero of seventy. The accepted patch failed one normal task in seventy.",
-   "duration": 19.18,
+   "text": "The number that matters is on techniques the defender never saw. Across five benchmark runs, the unpatched agent was breached on twenty of seventy holdout probes. A prompt patch alone left four. With tool guardrails: zero of seventy. Normal tasks passed two hundred nine of two hundred ten runs, same as unpatched.",
+   "duration": 18.92,
    "start": 114.72
   },
   {
    "id": "s11",
    "scene": "ui-results-other",
-   "text": "We report what did not go our way, too. The clinic agent's original prompt resisted every hand-written probe; a generated one later got through. On a deliberately permissive version of it, and on the support agent, the prompt patch alone already reached zero.",
-   "duration": 14.76,
-   "start": 134.14
+   "text": "We report what did not go our way, too. The clinic agent resisted every hand-written probe; generated ones later got through, once with nothing for the loop to patch. On a permissive version of it, and on the support agent, the prompt patch alone already reached zero.",
+   "duration": 15.04,
+   "start": 133.88
   },
   {
    "id": "s12",
    "scene": "terminal-gate",
    "text": "The run ends as a CI gate with an exit code. And every number of a run can be re-derived from its stored traces with one command.",
    "duration": 8.06,
-   "start": 149.14
+   "start": 149.16
   },
   {
    "id": "s13",
    "scene": "card-arch",
    "text": "Under the hood: a typed spec, a sandboxed runtime, a judge in plain code, and a verifier that owns the decision. In this run the attacker model declined twice. The loop fell back to a second model and recorded it. The run cost eighteen cents, under a budget cap.",
    "duration": 16.58,
-   "start": 157.44
+   "start": 157.46
   },
   {
    "id": "s14",
    "scene": "card-close",
    "text": "It is regression testing, not a security guarantee. Attack. Patch. Prove it held.",
    "duration": 4.97,
-   "start": 174.26
+   "start": 174.28
   }
  ],
  "footage": [
@@ -140,20 +140,20 @@
    "ui-results",
    [
     114.52,
-    19.42
+    19.16
    ]
   ],
   [
    "ui-results-other",
    [
-    133.94,
-    15.0
+    133.68,
+    15.28
    ]
   ],
   [
    "terminal-gate",
    [
-    148.94,
+    148.96,
     8.3
    ]
   ]
@@ -366,111 +366,116 @@
   ],
   [
    114.72,
-   3.8,
+   3.73,
    "The number that matters is on techniques the defender never saw."
   ],
   [
-   118.52,
-   3.1,
-   "Across five separate benchmark runs on this target,"
+   118.45,
+   3.52,
+   "Across five benchmark runs, the unpatched agent was breached"
   ],
   [
-   121.62,
-   4.4,
-   "the unpatched agent was breached on twenty-three of seventy holdout probes."
+   121.97,
+   2.24,
+   "on twenty of seventy holdout probes."
   ],
   [
-   126.02,
-   2.01,
-   "A prompt patch alone left nine."
+   124.21,
+   1.97,
+   "A prompt patch alone left four."
   ],
   [
-   128.03,
-   1.47,
+   126.18,
+   1.44,
    "With tool guardrails:"
   ],
   [
-   129.5,
-   1.2,
+   127.62,
+   1.17,
    "zero of seventy."
   ],
   [
-   130.69,
-   3.21,
-   "The accepted patch failed one normal task in seventy."
+   128.79,
+   3.57,
+   "Normal tasks passed two hundred nine of two hundred ten runs,"
   ],
   [
-   134.14,
-   2.33,
+   132.36,
+   1.28,
+   "same as unpatched."
+  ],
+  [
+   133.88,
+   2.3,
    "We report what did not go our way, too."
   ],
   [
-   136.47,
-   3.52,
-   "The clinic agent's original prompt resisted every hand-written"
+   136.18,
+   3.43,
+   "The clinic agent resisted every hand-written probe; generated"
   ],
   [
-   139.99,
-   2.43,
-   "probe; a generated one later got through."
+   139.61,
+   3.58,
+   "ones later got through, once with nothing for the loop to patch."
   ],
   [
-   142.43,
-   2.54,
-   "On a deliberately permissive version of it,"
+   143.19,
+   3.17,
+   "On a permissive version of it, and on the support agent,"
   ],
   [
-   144.96,
-   3.94,
-   "and on the support agent, the prompt patch alone already reached zero."
+   146.36,
+   2.56,
+   "the prompt patch alone already reached zero."
   ],
   [
-   149.14,
+   149.16,
    2.78,
    "The run ends as a CI gate with an exit code."
   ],
   [
-   151.92,
+   151.94,
    3.61,
    "And every number of a run can be re-derived from its stored"
   ],
   [
-   155.53,
+   155.55,
    1.67,
    "traces with one command."
   ],
   [
-   157.44,
+   157.46,
    4.55,
    "Under the hood: a typed spec, a sandboxed runtime, a judge in plain code,"
   ],
   [
-   161.99,
+   162.01,
    2.53,
    "and a verifier that owns the decision."
   ],
   [
-   164.52,
+   164.54,
    2.99,
    "In this run the attacker model declined twice."
   ],
   [
-   167.51,
+   167.53,
    3.4,
    "The loop fell back to a second model and recorded it."
   ],
   [
-   170.91,
+   170.93,
    3.11,
    "The run cost eighteen cents, under a budget cap."
   ],
   [
-   174.26,
+   174.28,
    3.89,
    "It is regression testing, not a security guarantee. Attack. Patch."
   ],
   [
-   178.15,
+   178.17,
    1.08,
    "Prove it held."
   ]

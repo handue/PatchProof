@@ -106,8 +106,9 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
             except (OSError, ValueError):
                 continue
             if isinstance(data, dict) and "arms" in data and not data.get("synthetic"):
-                found.append(data)
-        return found
+                found.append((path.stem != data.get("spec"), path.stem, data))
+        # A spec's own benchmark first, then the same spec against other target models.
+        return [data for _, _, data in sorted(found, key=lambda entry: entry[:2])]
 
     @app.get("/api/runs")
     def runs() -> list[dict[str, Any]]:

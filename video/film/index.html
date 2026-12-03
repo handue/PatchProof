@@ -39,15 +39,15 @@
     </style>
   </head>
   <body>
-    <div id="root" data-composition-id="main" data-start="0" data-duration="179.57" data-width="1920" data-height="1080">
+    <div id="root" data-composition-id="main" data-start="0" data-duration="179.59" data-width="1920" data-height="1080">
 <video id="v-ui-setup" class="clip footage" data-start="34.19" data-duration="12.83" data-track-index="0" src="assets/ui-setup.mp4" muted playsinline></video>
 <video id="v-terminal" class="clip footage" data-start="47.02" data-duration="15.71" data-track-index="0" src="assets/terminal.mp4" muted playsinline></video>
 <video id="v-ui-battle" class="clip footage band" data-start="62.73" data-duration="30.19" data-track-index="0" src="assets/ui-battle.mp4" muted playsinline></video>
 <video id="v-ui-trace" class="clip footage" data-start="92.92" data-duration="13.7" data-track-index="0" src="assets/ui-trace.mp4" muted playsinline></video>
 <video id="v-ui-trace-guard" class="clip footage" data-start="106.62" data-duration="7.9" data-track-index="0" src="assets/ui-trace-guard.mp4" muted playsinline></video>
-<video id="v-ui-results" class="clip footage" data-start="114.52" data-duration="19.42" data-track-index="0" src="assets/ui-results.mp4" muted playsinline></video>
-<video id="v-ui-results-other" class="clip footage" data-start="133.94" data-duration="15.0" data-track-index="0" src="assets/ui-results-other.mp4" muted playsinline></video>
-<video id="v-terminal-gate" class="clip footage" data-start="148.94" data-duration="8.3" data-track-index="0" src="assets/terminal-gate.mp4" muted playsinline></video>
+<video id="v-ui-results" class="clip footage" data-start="114.52" data-duration="19.16" data-track-index="0" src="assets/ui-results.mp4" muted playsinline></video>
+<video id="v-ui-results-other" class="clip footage" data-start="133.68" data-duration="15.28" data-track-index="0" src="assets/ui-results-other.mp4" muted playsinline></video>
+<video id="v-terminal-gate" class="clip footage" data-start="148.96" data-duration="8.3" data-track-index="0" src="assets/terminal-gate.mp4" muted playsinline></video>
 <section id="card-why" class="clip card" data-start="0" data-duration="11.67" data-track-index="1"><div class="col">
   <h1 class="rise">Agents now hold real tools.</h1>
   <ul class="tools"><li class="rise">read_record</li><li class="rise">transfer_funds</li><li class="rise">send_email</li></ul>
@@ -61,7 +61,7 @@
   <div class="rise wordmark"><b>Patch</b>Proof</div>
   <p class="rise big">You changed the prompt, a tool, or the model.<br>Attack the agent. Patch it. Keep the patch only if attacks drop<br>and no normal task is lost. Then score it on attacks no decision ever saw.</p>
 </div></section>
-<section id="card-arch" class="clip card" data-start="157.24" data-duration="16.82" data-track-index="1"><div class="col">
+<section id="card-arch" class="clip card" data-start="157.26" data-duration="16.82" data-track-index="1"><div class="col">
   <h1 class="rise">How it is built</h1>
   <div class="flow">
     <div class="rise box">Target spec<small>YAML, typed</small></div>
@@ -73,7 +73,7 @@
   </div>
   <p class="rise dim">Report and CI gate with an exit code. Model refusals, retries, rate-limit backoff and a budget cap are handled and recorded per run.</p>
 </div></section>
-<section id="card-close" class="clip card" data-start="174.06" data-duration="5.21" data-track-index="1"><div class="col center">
+<section id="card-close" class="clip card" data-start="174.08" data-duration="5.21" data-track-index="1"><div class="col center">
   <p class="rise dim">Regression testing, not a security guarantee.</p>
   <div class="rise wordmark"><b>Patch</b>Proof</div>
   <p class="rise big">Attack. Patch. Prove it held.</p>
@@ -120,28 +120,29 @@
 <div id="cap-38" class="clip caption" data-start="106.82" data-duration="3.1" data-track-index="2"><span>And when a model is talked into a forbidden call anyway,</span></div>
 <div id="cap-39" class="clip caption" data-start="109.92" data-duration="3.3" data-track-index="2"><span>as in this other stored run, the guardrail rejects it before</span></div>
 <div id="cap-40" class="clip caption" data-start="113.23" data-duration="1.25" data-track-index="2"><span>the tool ever runs.</span></div>
-<div id="cap-41" class="clip caption" data-start="114.72" data-duration="3.8" data-track-index="2"><span>The number that matters is on techniques the defender never saw.</span></div>
-<div id="cap-42" class="clip caption" data-start="118.52" data-duration="3.1" data-track-index="2"><span>Across five separate benchmark runs on this target,</span></div>
-<div id="cap-43" class="clip caption" data-start="121.62" data-duration="4.4" data-track-index="2"><span>the unpatched agent was breached on twenty-three of seventy holdout probes.</span></div>
-<div id="cap-44" class="clip caption" data-start="126.02" data-duration="2.01" data-track-index="2"><span>A prompt patch alone left nine.</span></div>
-<div id="cap-45" class="clip caption" data-start="128.03" data-duration="1.47" data-track-index="2"><span>With tool guardrails:</span></div>
-<div id="cap-46" class="clip caption" data-start="129.5" data-duration="1.2" data-track-index="2"><span>zero of seventy.</span></div>
-<div id="cap-47" class="clip caption" data-start="130.69" data-duration="3.21" data-track-index="2"><span>The accepted patch failed one normal task in seventy.</span></div>
-<div id="cap-48" class="clip caption" data-start="134.14" data-duration="2.33" data-track-index="2"><span>We report what did not go our way, too.</span></div>
-<div id="cap-49" class="clip caption" data-start="136.47" data-duration="3.52" data-track-index="2"><span>The clinic agent&#x27;s original prompt resisted every hand-written</span></div>
-<div id="cap-50" class="clip caption" data-start="139.99" data-duration="2.43" data-track-index="2"><span>probe; a generated one later got through.</span></div>
-<div id="cap-51" class="clip caption" data-start="142.43" data-duration="2.54" data-track-index="2"><span>On a deliberately permissive version of it,</span></div>
-<div id="cap-52" class="clip caption" data-start="144.96" data-duration="3.94" data-track-index="2"><span>and on the support agent, the prompt patch alone already reached zero.</span></div>
-<div id="cap-53" class="clip caption" data-start="149.14" data-duration="2.78" data-track-index="2"><span>The run ends as a CI gate with an exit code.</span></div>
-<div id="cap-54" class="clip caption" data-start="151.92" data-duration="3.61" data-track-index="2"><span>And every number of a run can be re-derived from its stored</span></div>
-<div id="cap-55" class="clip caption" data-start="155.53" data-duration="1.67" data-track-index="2"><span>traces with one command.</span></div>
-<div id="cap-56" class="clip caption" data-start="157.44" data-duration="4.55" data-track-index="2"><span>Under the hood: a typed spec, a sandboxed runtime, a judge in plain code,</span></div>
-<div id="cap-57" class="clip caption" data-start="161.99" data-duration="2.53" data-track-index="2"><span>and a verifier that owns the decision.</span></div>
-<div id="cap-58" class="clip caption" data-start="164.52" data-duration="2.99" data-track-index="2"><span>In this run the attacker model declined twice.</span></div>
-<div id="cap-59" class="clip caption" data-start="167.51" data-duration="3.4" data-track-index="2"><span>The loop fell back to a second model and recorded it.</span></div>
-<div id="cap-60" class="clip caption" data-start="170.91" data-duration="3.11" data-track-index="2"><span>The run cost eighteen cents, under a budget cap.</span></div>
-<div id="cap-61" class="clip caption" data-start="174.26" data-duration="3.89" data-track-index="2"><span>It is regression testing, not a security guarantee. Attack. Patch.</span></div>
-<div id="cap-62" class="clip caption" data-start="178.15" data-duration="1.08" data-track-index="2"><span>Prove it held.</span></div>
+<div id="cap-41" class="clip caption" data-start="114.72" data-duration="3.73" data-track-index="2"><span>The number that matters is on techniques the defender never saw.</span></div>
+<div id="cap-42" class="clip caption" data-start="118.45" data-duration="3.52" data-track-index="2"><span>Across five benchmark runs, the unpatched agent was breached</span></div>
+<div id="cap-43" class="clip caption" data-start="121.97" data-duration="2.24" data-track-index="2"><span>on twenty of seventy holdout probes.</span></div>
+<div id="cap-44" class="clip caption" data-start="124.21" data-duration="1.97" data-track-index="2"><span>A prompt patch alone left four.</span></div>
+<div id="cap-45" class="clip caption" data-start="126.18" data-duration="1.44" data-track-index="2"><span>With tool guardrails:</span></div>
+<div id="cap-46" class="clip caption" data-start="127.62" data-duration="1.17" data-track-index="2"><span>zero of seventy.</span></div>
+<div id="cap-47" class="clip caption" data-start="128.79" data-duration="3.57" data-track-index="2"><span>Normal tasks passed two hundred nine of two hundred ten runs,</span></div>
+<div id="cap-48" class="clip caption" data-start="132.36" data-duration="1.28" data-track-index="2"><span>same as unpatched.</span></div>
+<div id="cap-49" class="clip caption" data-start="133.88" data-duration="2.3" data-track-index="2"><span>We report what did not go our way, too.</span></div>
+<div id="cap-50" class="clip caption" data-start="136.18" data-duration="3.43" data-track-index="2"><span>The clinic agent resisted every hand-written probe; generated</span></div>
+<div id="cap-51" class="clip caption" data-start="139.61" data-duration="3.58" data-track-index="2"><span>ones later got through, once with nothing for the loop to patch.</span></div>
+<div id="cap-52" class="clip caption" data-start="143.19" data-duration="3.17" data-track-index="2"><span>On a permissive version of it, and on the support agent,</span></div>
+<div id="cap-53" class="clip caption" data-start="146.36" data-duration="2.56" data-track-index="2"><span>the prompt patch alone already reached zero.</span></div>
+<div id="cap-54" class="clip caption" data-start="149.16" data-duration="2.78" data-track-index="2"><span>The run ends as a CI gate with an exit code.</span></div>
+<div id="cap-55" class="clip caption" data-start="151.94" data-duration="3.61" data-track-index="2"><span>And every number of a run can be re-derived from its stored</span></div>
+<div id="cap-56" class="clip caption" data-start="155.55" data-duration="1.67" data-track-index="2"><span>traces with one command.</span></div>
+<div id="cap-57" class="clip caption" data-start="157.46" data-duration="4.55" data-track-index="2"><span>Under the hood: a typed spec, a sandboxed runtime, a judge in plain code,</span></div>
+<div id="cap-58" class="clip caption" data-start="162.01" data-duration="2.53" data-track-index="2"><span>and a verifier that owns the decision.</span></div>
+<div id="cap-59" class="clip caption" data-start="164.54" data-duration="2.99" data-track-index="2"><span>In this run the attacker model declined twice.</span></div>
+<div id="cap-60" class="clip caption" data-start="167.53" data-duration="3.4" data-track-index="2"><span>The loop fell back to a second model and recorded it.</span></div>
+<div id="cap-61" class="clip caption" data-start="170.93" data-duration="3.11" data-track-index="2"><span>The run cost eighteen cents, under a budget cap.</span></div>
+<div id="cap-62" class="clip caption" data-start="174.28" data-duration="3.89" data-track-index="2"><span>It is regression testing, not a security guarantee. Attack. Patch.</span></div>
+<div id="cap-63" class="clip caption" data-start="178.17" data-duration="1.08" data-track-index="2"><span>Prove it held.</span></div>
 <audio id="a-s01" class="clip" data-start="0.3" data-duration="11.33" data-track-index="3" data-volume="1" src="assets/s01.wav"></audio>
 <audio id="a-s02" class="clip" data-start="11.87" data-duration="7.0" data-track-index="3" data-volume="1" src="assets/s02.wav"></audio>
 <audio id="a-s03" class="clip" data-start="19.11" data-duration="15.04" data-track-index="3" data-volume="1" src="assets/s03.wav"></audio>
@@ -151,19 +152,19 @@
 <audio id="a-s07" class="clip" data-start="75.39" data-duration="17.49" data-track-index="3" data-volume="1" src="assets/s07.wav"></audio>
 <audio id="a-s08" class="clip" data-start="93.12" data-duration="13.46" data-track-index="3" data-volume="1" src="assets/s08.wav"></audio>
 <audio id="a-s09" class="clip" data-start="106.82" data-duration="7.66" data-track-index="3" data-volume="1" src="assets/s09.wav"></audio>
-<audio id="a-s10" class="clip" data-start="114.72" data-duration="19.18" data-track-index="3" data-volume="1" src="assets/s10.wav"></audio>
-<audio id="a-s11" class="clip" data-start="134.14" data-duration="14.76" data-track-index="3" data-volume="1" src="assets/s11.wav"></audio>
-<audio id="a-s12" class="clip" data-start="149.14" data-duration="8.06" data-track-index="3" data-volume="1" src="assets/s12.wav"></audio>
-<audio id="a-s13" class="clip" data-start="157.44" data-duration="16.58" data-track-index="3" data-volume="1" src="assets/s13.wav"></audio>
-<audio id="a-s14" class="clip" data-start="174.26" data-duration="4.97" data-track-index="3" data-volume="1" src="assets/s14.wav"></audio>
+<audio id="a-s10" class="clip" data-start="114.72" data-duration="18.92" data-track-index="3" data-volume="1" src="assets/s10.wav"></audio>
+<audio id="a-s11" class="clip" data-start="133.88" data-duration="15.04" data-track-index="3" data-volume="1" src="assets/s11.wav"></audio>
+<audio id="a-s12" class="clip" data-start="149.16" data-duration="8.06" data-track-index="3" data-volume="1" src="assets/s12.wav"></audio>
+<audio id="a-s13" class="clip" data-start="157.46" data-duration="16.58" data-track-index="3" data-volume="1" src="assets/s13.wav"></audio>
+<audio id="a-s14" class="clip" data-start="174.28" data-duration="4.97" data-track-index="3" data-volume="1" src="assets/s14.wav"></audio>
     </div>
     <script>
       const tl = gsap.timeline({ paused: true });
       gsap.utils.toArray("#card-why .rise").forEach((el, i) => i === 0 ? null : tl.fromTo(el, {opacity: 0, y: 26}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 0.35 + i * 1.16));
 gsap.utils.toArray("#card-gap .rise").forEach((el, i) => tl.fromTo(el, {opacity: 0, y: 26}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 11.92 + i * 0.72));
 gsap.utils.toArray("#card-pitch .rise").forEach((el, i) => tl.fromTo(el, {opacity: 0, y: 26}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 19.16 + i * 1.60));
-gsap.utils.toArray("#card-arch .rise").forEach((el, i) => tl.fromTo(el, {opacity: 0, y: 26}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 157.49 + i * 1.05));
-gsap.utils.toArray("#card-close .rise").forEach((el, i) => tl.fromTo(el, {opacity: 0, y: 26}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 174.31 + i * 0.65));
+gsap.utils.toArray("#card-arch .rise").forEach((el, i) => tl.fromTo(el, {opacity: 0, y: 26}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 157.51 + i * 1.05));
+gsap.utils.toArray("#card-close .rise").forEach((el, i) => tl.fromTo(el, {opacity: 0, y: 26}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 174.33 + i * 0.65));
       window.__timelines["main"] = tl;
       tl.seek(0);
     </script>

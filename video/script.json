@@ -56,14 +56,14 @@
  {
   "id": "s10",
   "scene": "ui-results",
-  "text": "The number that matters is on techniques the defender never saw. Across five separate benchmark runs on this target, the unpatched agent was breached on twenty-three of seventy holdout probes. A prompt patch alone left nine. With tool guardrails: zero of seventy. The accepted patch failed one normal task in seventy.",
-  "duration": 19.18
+  "text": "The number that matters is on techniques the defender never saw. Across five benchmark runs, the unpatched agent was breached on twenty of seventy holdout probes. A prompt patch alone left four. With tool guardrails: zero of seventy. Normal tasks passed two hundred nine of two hundred ten runs, same as unpatched.",
+  "duration": 18.92
  },
  {
   "id": "s11",
   "scene": "ui-results-other",
-  "text": "We report what did not go our way, too. The clinic agent's original prompt resisted every hand-written probe; a generated one later got through. On a deliberately permissive version of it, and on the support agent, the prompt patch alone already reached zero.",
-  "duration": 14.76
+  "text": "We report what did not go our way, too. The clinic agent resisted every hand-written probe; generated ones later got through, once with nothing for the loop to patch. On a permissive version of it, and on the support agent, the prompt patch alone already reached zero.",
+  "duration": 15.04
  },
  {
   "id": "s12",
