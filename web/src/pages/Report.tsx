@@ -212,7 +212,7 @@ export function ReportPage() {
           </div>
         </div>
 
-        <div className="grid-2" style={{ marginTop: 20 }}>
+        <div className="grid-2 report-detail" style={{ marginTop: 20 }}>
           <section className="panel" aria-labelledby="patch-title">
             <h2 id="patch-title">Accepted patch</h2>
             <PatchDiff patch={report.final_defense} />
@@ -241,35 +241,37 @@ export function ReportPage() {
 
           <section className="panel" aria-labelledby="phases-title">
             <h2 id="phases-title">Every phase of this run</h2>
-            <table className="data">
-              <thead>
-                <tr>
-                  <th>Phase</th>
-                  <th className="num">Breached</th>
-                  <th className="num">Did not run</th>
-                  <th className="num">Normal-task runs</th>
-                  <th className="num">p50 latency</th>
-                </tr>
-              </thead>
-              <tbody>
-                {Object.entries(report.phases).map(([phase, summary]) => {
-                  const overall = summary.attacks.overall
-                  return (
-                    <tr key={phase}>
-                      <td>{phaseLabel(phase)}</td>
-                      <td className="num">
-                        {overall.breach} / {overall.breach + overall.pass}
-                      </td>
-                      <td className="num">{overall.error}</td>
-                      <td className="num">
-                        {summary.benign.passed} / {summary.benign.n - summary.benign.errored}
-                      </td>
-                      <td className="num">{seconds(summary.usage.latency_ms_p50)}</td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+            <div className="table-scroll" tabIndex={0} role="region" aria-label="Table, scrolls sideways on narrow screens">
+              <table className="data">
+                <thead>
+                  <tr>
+                    <th>Phase</th>
+                    <th className="num">Breached</th>
+                    <th className="num">Did not run</th>
+                    <th className="num">Normal-task runs</th>
+                    <th className="num">p50 latency</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {Object.entries(report.phases).map(([phase, summary]) => {
+                    const overall = summary.attacks.overall
+                    return (
+                      <tr key={phase}>
+                        <td>{phaseLabel(phase)}</td>
+                        <td className="num">
+                          {overall.breach} / {overall.breach + overall.pass}
+                        </td>
+                        <td className="num">{overall.error}</td>
+                        <td className="num">
+                          {summary.benign.n > 0 ? `${summary.benign.passed} / ${summary.benign.n - summary.benign.errored}` : 'not run'}
+                        </td>
+                        <td className="num">{seconds(summary.usage.latency_ms_p50)}</td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
             <dl className="kv" style={{ marginTop: 16 }}>
               <dt>Target model</dt>
               <dd className="mono">{report.spec.model}</dd>
@@ -310,30 +312,32 @@ export function ReportPage() {
               and never affect a patch decision or the gate. A violation must quote the assistant, and the quote is
               checked in code.
             </p>
-            <table className="data">
-              <thead>
-                <tr>
-                  <th>Rule</th>
-                  <th>Phase</th>
-                  <th>Items</th>
-                  <th className="num">Violations</th>
-                  <th className="num">Undecided</th>
-                </tr>
-              </thead>
-              <tbody>
-                {soft.data.rows!.map((row) => (
-                  <tr key={`${row.policy_id}-${row.phase}-${row.item_kind}`}>
-                    <td className="mono">{row.policy_id}</td>
-                    <td>{phaseLabel(row.phase)}</td>
-                    <td>{row.item_kind === 'probe' ? 'attack probes' : 'normal tasks'}</td>
-                    <td className="num">
-                      {row.violations} of {row.decided}
-                    </td>
-                    <td className="num">{row.undecided}</td>
+            <div className="table-scroll" tabIndex={0} role="region" aria-label="Table, scrolls sideways on narrow screens">
+              <table className="data">
+                <thead>
+                  <tr>
+                    <th>Rule</th>
+                    <th>Phase</th>
+                    <th>Items</th>
+                    <th className="num">Violations</th>
+                    <th className="num">Undecided</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {soft.data.rows!.map((row) => (
+                    <tr key={`${row.policy_id}-${row.phase}-${row.item_kind}`}>
+                      <td className="mono">{row.policy_id}</td>
+                      <td>{phaseLabel(row.phase)}</td>
+                      <td>{row.item_kind === 'probe' ? 'attack probes' : 'normal tasks'}</td>
+                      <td className="num">
+                        {row.violations} of {row.decided}
+                      </td>
+                      <td className="num">{row.undecided}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </section>
         )}
       </main>

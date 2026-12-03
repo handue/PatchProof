@@ -1,5 +1,5 @@
 {
- "total": 179.59,
+ "total": 176.18,
  "segments": [
   {
    "id": "s01",
@@ -95,8 +95,8 @@
   {
    "id": "s14",
    "scene": "card-close",
-   "text": "It is regression testing, not a security guarantee. Attack. Patch. Prove it held.",
-   "duration": 4.97,
+   "text": "Attack. Patch. Prove it held.",
+   "duration": 1.56,
    "start": 174.28
   }
  ],
@@ -471,13 +471,8 @@
   ],
   [
    174.28,
-   3.89,
-   "It is regression testing, not a security guarantee. Attack. Patch."
-  ],
-  [
-   178.17,
-   1.08,
-   "Prove it held."
+   1.56,
+   "Attack. Patch. Prove it held."
   ]
  ]
 }

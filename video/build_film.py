@@ -135,7 +135,6 @@ CARDS = "\n".join(
         card(
             "card-close",
             """<div class="col center">
-  <p class="rise dim">Regression testing, not a security guarantee.</p>
   <div class="rise wordmark"><b>Patch</b>Proof</div>
   <p class="rise big">Attack. Patch. Prove it held.</p>
   <p class="rise mono">github.com/handue/PatchProof</p>

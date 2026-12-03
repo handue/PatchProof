@@ -257,7 +257,7 @@ export function Battle() {
             </p>
           </section>
 
-          <section className="panel" aria-labelledby="third-title">
+          <section className="panel" aria-labelledby="third-title" tabIndex={0}>
             {showPatch ? (
               <>
                 <div className="spread">

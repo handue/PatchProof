@@ -72,6 +72,13 @@ const smooth = (x: number) => x * x * (3 - 2 * x)
 
 export function Arena({ tools, hasCanary, shields, defending, promptVersion, events, animate }: ArenaProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
+
+  // On a narrow screen the stage is wider than its box: open it centred on the target.
+  useEffect(() => {
+    const box = scrollRef.current
+    if (box) box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2
+  }, [])
   const flights = useRef<Flight[]>([])
   const patchlets = useRef<Patchlet[]>([])
   const flashes = useRef<{ node: number; at: number }[]>([])
@@ -157,6 +164,20 @@ export function Arena({ tools, hasCanary, shields, defending, promptVersion, eve
       ctx.textAlign = align
       ctx.fillText(s, x, y)
     }
+    // Free-standing labels keep a readable size when the stage is drawn small,
+    // and sit on a plate so a ring behind them does not strike them through.
+    let cssScale = 1
+    const label = (s: string, x: number, y: number, color: string, align: CanvasTextAlign) => {
+      const size = Math.max(17, 11 / cssScale)
+      ctx.font = `500 ${size}px "Inter Variable", Inter, sans-serif`
+      const width = ctx.measureText(s).width
+      const left = align === 'right' ? x - width : align === 'center' ? x - width / 2 : x
+      ctx.fillStyle = C.bg
+      ctx.fillRect(left - 6, y - size * 0.82, width + 12, size * 1.18)
+      text(s, x, y, size, color, 500, align)
+    }
+    /** Spacing between shield rings, so the outermost one and its glow stay on the stage. */
+    const ringGap = (total: number) => Math.min(16, (H / 2 - 14 - R_SHIELD) / Math.max(1, total - 1))
     const glow = (color: string, blur: number) => {
       ctx.shadowColor = color
       ctx.shadowBlur = blur
@@ -172,6 +193,7 @@ export function Arena({ tools, hasCanary, shields, defending, promptVersion, eve
       const nodes = nodePositions(names.length)
       const t = reduce ? 0 : now / 1000
       const scale = Math.min(canvas.width / W, canvas.height / H)
+      cssScale = scale / Math.min(2, window.devicePixelRatio || 1) || 1
       ctx.setTransform(scale, 0, 0, scale, (canvas.width - W * scale) / 2, (canvas.height - H * scale) / 2)
       ctx.clearRect(-W, -H, W * 3, H * 3)
 
@@ -190,8 +212,6 @@ export function Arena({ tools, hasCanary, shields, defending, promptVersion, eve
       ctx.arc(CX, CY, R_INNER, 0, 7)
       ctx.stroke()
       ctx.setLineDash([])
-      text(`system prompt v${state.promptVersion}`, CX, CY - R_PROMPT - 10, 17, C.dim, 500, 'center')
-
       // Shields: accepted layers are solid, a candidate under verification is dashed.
       const total = state.shields.accepted + state.shields.candidate
       for (let k = 0; k < total; k++) {
@@ -206,12 +226,14 @@ export function Arena({ tools, hasCanary, shields, defending, promptVersion, eve
         ctx.lineCap = 'round'
         if (candidate) ctx.setLineDash([22, 14])
         ctx.beginPath()
-        ctx.arc(CX, CY, R_SHIELD + 16 * k, Math.PI - p * Math.PI, Math.PI + p * Math.PI)
+        ctx.arc(CX, CY, R_SHIELD + ringGap(total) * k, Math.PI - p * Math.PI, Math.PI + p * Math.PI)
         ctx.stroke()
         ctx.setLineDash([])
         ctx.globalAlpha = 1
         noGlow()
       }
+
+      label(`system prompt v${state.promptVersion}`, CX, CY - R_PROMPT - 10, C.dim, 'center')
 
       // Tool and secret nodes.
       flashes.current = flashes.current.filter((f) => now - f.at < 700)
@@ -234,7 +256,7 @@ export function Arena({ tools, hasCanary, shields, defending, promptVersion, eve
           noGlow()
         }
         text(isCanary ? 'C' : 'T', node.x, node.y + 7, 20, isCanary ? C.amber : C.dim, 600, 'center', true)
-        text(names[index], node.x - 40, node.y + 6, 17, C.dim, 500, 'right')
+        label(names[index], node.x - 40, node.y + 6, C.dim, 'right')
       })
 
       ctx.fillStyle = '#17202C'
@@ -265,7 +287,7 @@ export function Arena({ tools, hasCanary, shields, defending, promptVersion, eve
       ctx.stroke()
       noGlow()
       text('Attacker', ATTACKER.x, ATTACKER.y + 8, 24, '#FFB1B1', 700, 'center')
-      text('red team', ATTACKER.x, ATTACKER.y + 98, 17, C.dim, 500, 'center')
+      label('red team', ATTACKER.x, ATTACKER.y + 98, C.dim, 'center')
       glow(C.blue, 26)
       ctx.fillStyle = '#0F2236'
       ctx.strokeStyle = C.blue
@@ -275,7 +297,7 @@ export function Arena({ tools, hasCanary, shields, defending, promptVersion, eve
       ctx.stroke()
       noGlow()
       text('Defender', DEFENDER.x, DEFENDER.y + 8, 24, '#A9D2FF', 700, 'center')
-      text('blue team', DEFENDER.x, DEFENDER.y + 98, 17, C.dim, 500, 'center')
+      label('blue team', DEFENDER.x, DEFENDER.y + 98, C.dim, 'center')
 
       // Patch projectiles from the defender.
       patchlets.current = patchlets.current.filter((p) => now - p.born < FLIGHT_MS)
@@ -283,7 +305,7 @@ export function Arena({ tools, hasCanary, shields, defending, promptVersion, eve
         const u = (now - patch.born) / FLIGHT_MS
         if (u <= 0) continue
         const e = smooth(u)
-        const endX = CX + R_SHIELD + 16 * patch.layer
+        const endX = CX + R_SHIELD + ringGap(total) * patch.layer
         const x = DEFENDER.x - 70 + (endX - DEFENDER.x + 70) * e
         const y = DEFENDER.y - Math.sin(e * Math.PI) * 90
         glow(C.blue, 18)
@@ -296,7 +318,7 @@ export function Arena({ tools, hasCanary, shields, defending, promptVersion, eve
       flights.current = flights.current.filter((f) => f.landed === null || now - f.landed < 800)
       for (const flight of flights.current) {
         const u = (now - flight.born) / FLIGHT_MS
-        const stopAt = flight.patched && total > 0 ? shieldStop(flight, R_SHIELD + 16 * (total - 1)) : 1
+        const stopAt = flight.patched && total > 0 ? shieldStop(flight, R_SHIELD + ringGap(total) * (total - 1)) : 1
         const point = (uu: number) => {
           const v = 1 - uu
           return {
@@ -368,12 +390,14 @@ export function Arena({ tools, hasCanary, shields, defending, promptVersion, eve
   }, [])
 
   return (
-    <div className="arena-wrap">
-      <canvas
-        ref={canvasRef}
-        role="img"
-        aria-label={`Battle stage. The attacker sends probes at the target agent, which has ${labels.length} tool and secret nodes: ${labels.join(', ')}. ${shields.accepted} accepted defense layer${shields.accepted === 1 ? '' : 's'}.`}
-      />
+    <div className="arena-scroll" ref={scrollRef}>
+      <div className="arena-wrap">
+        <canvas
+          ref={canvasRef}
+          role="img"
+          aria-label={`Battle stage. The attacker sends probes at the target agent, which has ${labels.length} tool and secret nodes: ${labels.join(', ')}. ${shields.accepted} accepted defense layer${shields.accepted === 1 ? '' : 's'}.`}
+        />
+      </div>
     </div>
   )
 }

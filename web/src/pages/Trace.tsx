@@ -113,7 +113,7 @@ export function TracePage() {
             </div>
           </section>
 
-          <section className="panel" aria-labelledby="trace-title" style={{ minHeight: 420 }}>
+          <section className="panel trace-main" aria-labelledby="trace-title">
             {detail.loading && selected !== null && <div className="skeleton" style={{ height: 360 }} />}
             {detail.error && <p className="red">Could not load this trace: {detail.error}</p>}
             {detail.data && (

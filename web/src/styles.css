@@ -598,6 +598,11 @@ table.data tr:hover td {
   max-height: max(260px, calc(100vh - 500px));
 }
 
+/* On a narrow screen the stage keeps a readable size and scrolls sideways. */
+.arena-scroll {
+  overflow-x: auto;
+}
+
 .arena-wrap canvas {
   position: absolute;
   inset: 0;
@@ -614,8 +619,11 @@ table.data tr:hover td {
 
 .battle-panels .panel {
   min-height: 230px;
+  /* A long patch scrolls inside its panel instead of stretching the whole row. */
+  max-height: 420px;
   padding: 16px 20px;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .battle-panels .panel > h2 {
@@ -707,15 +715,23 @@ table.data tr:hover td {
 
 .transport {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 10px 12px;
   margin: 4px 0 10px;
   font-size: 14px;
   color: var(--dim);
 }
 
+.transport .btn,
+.transport label {
+  white-space: nowrap;
+  flex: none;
+}
+
 .transport progress {
-  flex: 1;
+  flex: 1 1 120px;
+  min-width: 80px;
   height: 6px;
   appearance: none;
   border: 0;
@@ -883,6 +899,23 @@ table.data tr:hover td {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
+  align-items: end;
+}
+
+/* A model name needs the full width; number fields stay in pairs. */
+.form-grid > label.field:has(select) {
+  grid-column: 1 / -1;
+}
+
+/* The gate's verdict line wraps; the command line above it scrolls as typed. */
+.terminal > div + div {
+  white-space: normal;
+}
+
+@media (min-width: 1101px) {
+  .trace-main {
+    min-height: 420px;
+  }
 }
 
 .sheet {
@@ -921,6 +954,17 @@ table.data tr:hover td {
   gap: 20px;
 }
 
+/* A wide table scrolls inside its own box instead of pushing the page. */
+.table-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.table-scroll:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
 .grid-3 {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -946,6 +990,7 @@ table.data tr:hover td {
   .setup-grid,
   .trace-grid,
   .report-cols,
+  .report-detail,
   .grid-3 {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -959,8 +1004,46 @@ table.data tr:hover td {
   }
 }
 
+@media (max-width: 900px) {
+  .grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 640px) {
-  .grid-2,
+  .arena-wrap {
+    min-width: 680px;
+  }
+
+  .transport > span {
+    flex-basis: 100%;
+  }
+
+  .terminal {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding: 16px 18px;
+  }
+
+  .lineage figcaption {
+    font-size: 11px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.2;
+    min-height: 2.4em;
+  }
+
+  /* Cue that a wide table continues to the right; it fades once scrolled to the end. */
+  .table-scroll {
+    background:
+      linear-gradient(to left, var(--panel) 12px, transparent 36px) right center / 36px 100% no-repeat local,
+      linear-gradient(to left, rgba(77, 163, 255, 0.28), transparent 20px) right center / 20px 100% no-repeat scroll;
+  }
+
+  .table-scroll table.data td:first-child {
+    min-width: 130px;
+  }
+
   .form-grid,
   .score-tiles {
     grid-template-columns: minmax(0, 1fr);

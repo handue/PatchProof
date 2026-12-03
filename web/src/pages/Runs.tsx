@@ -48,7 +48,7 @@ export function Runs() {
           </div>
         )}
         {runs.data && runs.data.length > 0 && (
-          <div style={{ overflowX: 'auto' }}>
+          <div className="table-scroll" tabIndex={0} role="region" aria-label="Runs table, scrolls sideways on narrow screens">
             <table className="data">
               <thead>
                 <tr>
@@ -79,7 +79,7 @@ export function Runs() {
                       </td>
                       <td>
                         {run.spec_name}
-                        <div className="dim tiny mono">{headline?.model}</div>
+                        <div className="dim tiny mono" style={{ whiteSpace: 'nowrap' }}>{headline?.model}</div>
                       </td>
                       <td>
                         <span className="tag" data-tone={status.tone}>

@@ -80,7 +80,7 @@
  {
   "id": "s14",
   "scene": "card-close",
-  "text": "It is regression testing, not a security guarantee. Attack. Patch. Prove it held.",
-  "duration": 4.97
+  "text": "Attack. Patch. Prove it held.",
+  "duration": 1.56
  }
 ]
