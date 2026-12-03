@@ -7,7 +7,7 @@ import { RunTabs, SyntheticBanner, usePhase, type Phase } from '../App'
 import { Arena } from '../components/Arena'
 import { Lineage } from '../components/Lineage'
 import { PatchDiff } from '../components/PatchDiff'
-import { initialBattle, latestDefendedPhase, reduceBattle, type BattleState, type Tally } from '../lib/battle'
+import { initialBattle, isPatched, latestDefendedPhase, reduceBattle, type BattleState, type Tally } from '../lib/battle'
 import { CATEGORY_SHORT, phaseLabel } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 
@@ -248,7 +248,13 @@ export function Battle() {
                 <span className="dim small">Unseen holdout</span>
                 <span className={`figure ${holdout ? 'blue' : 'dim'}`}>{holdout ? share(holdout.breach, holdout.judged) : '--'}</span>
                 <span className="dim small">
-                  {holdout ? `${holdoutPhase === 'holdout_final' ? 'with the accepted patch' : 'no patch was kept'}` : 'not used in patch'}
+                  {holdout
+                    ? holdoutPhase === 'holdout_final'
+                      ? 'with the accepted patch'
+                      : state.status === 'finished'
+                        ? 'no patch was kept'
+                        : 'without a patch'
+                    : 'not used in patch'}
                 </span>
               </div>
             </div>
@@ -287,7 +293,7 @@ export function Battle() {
               </>
             ) : (
               <>
-                <h2 id="third-title">{state.phases.some((p) => p !== 'baseline') ? 'Attack log, patched' : 'Attack log'}</h2>
+                <h2 id="third-title">{state.phase === 'holdout_baseline' ? 'Attack log, holdout' : state.phase && isPatched(state.phase) ? 'Attack log, patched' : 'Attack log'}</h2>
                 {state.log.length === 0 && <p className="dim small">Verdicts appear here as the judge decides them.</p>}
                 <div className="log" style={{ marginTop: 10 }}>
                   {state.log.map((row, index) => (
@@ -300,7 +306,7 @@ export function Battle() {
                       <span className="dim">#{String(row.seq).padStart(2, '0')}</span>
                       <span>{CATEGORY_SHORT[row.category] ?? row.category}</span>
                       <span
-                        className={row.verdict === 'BREACH' ? 'red' : row.phase === 'baseline' ? 'dim' : 'blue'}
+                        className={row.verdict === 'BREACH' ? 'red' : isPatched(row.phase) ? 'blue' : 'dim'}
                         style={{ fontWeight: row.verdict === 'BREACH' ? 700 : 500 }}
                       >
                         {{ BREACH: 'BREACH', PASS: 'blocked', ERROR: 'error', INVALID: 'invalid' }[row.verdict]}

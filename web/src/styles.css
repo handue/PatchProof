@@ -613,37 +613,49 @@ table.data tr:hover td {
 .battle-panels {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
   gap: 30px;
   margin-top: 8px;
 }
 
+/* The three panels keep one fixed height through a whole run, whatever they hold at the
+   moment; only content taller than that (a long patch) makes the row grow. */
 .battle-panels .panel {
-  min-height: 230px;
-  /* A long patch scrolls inside its panel instead of stretching the whole row. */
-  max-height: 420px;
+  min-height: 310px;
   padding: 16px 20px;
   overflow-x: hidden;
-  overflow-y: auto;
 }
 
 .battle-panels .panel > h2 {
   margin-bottom: 8px;
 }
 
+/* Label, figure and note share rows across the three tiles (subgrid), so the figures sit on
+   one line whatever wraps; the note row keeps room for two lines so tiles never resize. */
 .score-tiles {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-rows: auto auto auto;
+  column-gap: 12px;
 }
 
 .score-tiles .tile {
-  min-height: 118px;
+  grid-row: span 3;
+  display: grid;
+  grid-template-rows: subgrid;
+  row-gap: 8px;
   min-width: 0;
   padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
   overflow: hidden;
+}
+
+.score-tiles .tile > .figure {
+  margin-top: 0;
+  align-self: center;
+}
+
+.score-tiles .tile > span:last-child {
+  min-height: 2.5em;
 }
 
 .score-tiles .tile > span {
@@ -1047,6 +1059,16 @@ table.data tr:hover td {
   .form-grid,
   .score-tiles {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .score-tiles {
+    grid-template-rows: none;
+    row-gap: 12px;
+  }
+
+  .score-tiles .tile {
+    grid-row: auto;
+    grid-template-rows: auto auto auto;
   }
 
   .bar-row,
