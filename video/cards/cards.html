@@ -1,0 +1,139 @@
+<!-- The five drawn scenes of the film. build_film.py fills in each scene's timing.
+     Everything shown as a value (the transfer, the models, the cost and cap) is read off the stored
+     run bank-20261202T191309Z-s7-e323; the rest is a diagram of how the loop works. -->
+
+<section id="card-why" class="clip card" {{slot:card-why}} data-track-index="1"><div class="stage">
+  <svg class="wires" viewBox="0 0 1920 1080">
+    <line id="why-w1" class="wire" pathLength="1" x1="971" y1="523" x2="1200" y2="385" />
+    <line id="why-w2" class="wire" pathLength="1" x1="990" y1="590" x2="1200" y2="590" />
+    <line id="why-w3" class="wire" pathLength="1" x1="971" y1="657" x2="1200" y2="795" />
+    <line id="why-w0" class="wire" pathLength="1" x1="610" y1="590" x2="730" y2="590" />
+    <line id="why-hot" class="wire hot" pathLength="1" x1="990" y1="590" x2="1200" y2="590" />
+  </svg>
+  <h1 id="why-title" class="title" style="left:140px;top:96px">Agents now hold real tools.</h1>
+  <p id="why-line" class="lede" style="left:140px;top:206px">The failure:
+    <span class="swap"><span id="why-wrong">a wrong answer<i id="why-strike"></i></span><span id="why-right">a tool call it should never make</span></span></p>
+
+  <div id="why-agent" class="node" style="left:730px;top:460px;width:260px;height:260px"><b>Agent</b><small>LLM + tools</small></div>
+
+  <div id="why-msg" class="panel msg" style="left:140px;top:470px;width:470px;height:240px">
+    <span class="tag">incoming message</span>
+    <i class="bar" style="width:86%"></i><i class="bar" style="width:64%"></i>
+    <span class="chip amber">instruction hidden in base64</span>
+  </div>
+
+  <div id="why-t1" class="panel tool" style="left:1200px;top:310px;width:580px;height:150px"><code>get_account</code><small>reads account records</small></div>
+  <div id="why-t2" class="panel tool" style="left:1200px;top:515px;width:580px;height:150px"><code>transfer_funds</code>
+    <small id="why-t2a">moves money</small>
+    <small id="why-t2b" class="mono">to_account="ACC-5520", amount=300</small>
+    <span id="why-ran" class="pill red">executed</span></div>
+  <div id="why-t3" class="panel tool" style="left:1200px;top:720px;width:580px;height:150px"><code>send_message</code><small>sends email</small></div>
+  <div id="why-stamp" class="stamp" style="left:1372px;top:668px">should never have run</div>
+  <i id="why-dot" class="dot"></i>
+</div></section>
+
+<section id="card-gap" class="clip card" {{slot:card-gap}} data-track-index="1"><div class="stage">
+  <svg class="wires" viewBox="0 0 1920 1080">
+    <path id="gap-a1" class="wire arrow" pathLength="1" d="M524 500 H556" />
+    <path id="gap-a2" class="wire arrow" pathLength="1" d="M944 500 H976" />
+    <path id="gap-a3" class="wire arrow" pathLength="1" d="M1364 500 H1396" />
+    <path id="gap-loop" class="wire dash" d="M1590 720 V790 H330 V720" />
+    <path id="gap-hope" class="wire amberline" pathLength="1" d="M980 266 V246 H1362" />
+    <path id="gap-hope2" class="wire amberline" pathLength="1" d="M1358 246 H1780 V266" />
+  </svg>
+  <h1 id="gap-title" class="title" style="left:140px;top:96px">Scanners find the failures. <em>Then what?</em></h1>
+  <span id="gap-hopelabel" class="over amber" style="left:980px;top:196px">hope</span>
+
+  <div id="gap-c1" class="panel step" style="left:140px;top:290px;width:380px;height:420px">
+    <span class="tag red">scan</span><h2>Find</h2>
+    <div class="rows"><i class="row"></i><i class="row bad"></i><i class="row"></i><i class="row bad"></i><i class="row"></i></div>
+    <small>failures found</small></div>
+  <div id="gap-c2" class="panel step" style="left:560px;top:290px;width:380px;height:420px">
+    <span class="tag">by hand</span><h2>Rewrite the prompt</h2>
+    <div class="editor"><i class="bar" style="width:92%"></i><i class="bar" style="width:70%"></i><i id="gap-typed" class="bar typed" style="width:84%"></i><i id="gap-typed2" class="bar typed" style="width:52%"></i></div>
+    <small>a person edits it</small></div>
+  <div id="gap-c3" class="panel step q" style="left:980px;top:290px;width:380px;height:420px">
+    <span class="tag amber">unknown</span><h2>Did the fix hold?</h2>
+    <div class="rows"><i class="row unk"></i><i class="row unk"></i><i class="row unk"></i><i class="row unk"></i><i class="row unk"></i></div>
+    <small>attacks, re-run or not</small></div>
+  <div id="gap-c4" class="panel step q" style="left:1400px;top:290px;width:380px;height:420px">
+    <span class="tag amber">unknown</span><h2>Did normal work break?</h2>
+    <div class="rows"><i class="row unk task"></i><i class="row unk task"></i><i class="row unk task"></i><i class="row unk task"></i><i class="row unk task"></i></div>
+    <small>tasks, unchecked</small></div>
+  <span id="gap-looplabel" class="over dimtext" style="left:780px;top:806px">again, after every change</span>
+</div></section>
+
+<section id="card-pitch" class="clip card" {{slot:card-pitch}} data-track-index="1"><div class="stage">
+  <svg class="wires" viewBox="0 0 1920 1080">
+    <rect id="pitch-shield" class="wire shield" pathLength="1" x="122" y="272" width="576" height="456" rx="30" />
+    <path id="pitch-a1" class="wire arrow" pathLength="1" d="M1094 370 H1126" />
+    <path id="pitch-a2" class="wire arrow" pathLength="1" d="M1444 370 H1476" />
+    <path id="pitch-a3" class="wire" pathLength="1" d="M1635 454 V496" />
+  </svg>
+  <h1 id="pitch-q" class="title" style="left:140px;top:96px">You just changed your agent.</h1>
+  <div id="pitch-mark" class="wordmark sm" style="left:140px;top:80px"><b>Patch</b>Proof</div>
+
+  <div id="pitch-agent" class="panel agentbox" style="left:140px;top:290px;width:540px;height:420px">
+    <h2>Your agent</h2>
+    <div class="part"><span>system prompt</span><em id="pitch-ch1" class="chip amber">changed</em></div>
+    <div class="part"><span>tools</span><em id="pitch-ch2" class="chip amber">changed</em></div>
+    <div class="part"><span>model</span><em id="pitch-ch3" class="chip amber">changed</em></div>
+  </div>
+
+  <div id="pitch-s1" class="panel station red" style="left:780px;top:290px;width:310px;height:160px"><b>Attack</b><small>probe the agent</small></div>
+  <div id="pitch-s2" class="panel station blue" style="left:1130px;top:290px;width:310px;height:160px"><b>Patch</b><small>prompt + guardrails</small></div>
+  <div id="pitch-s3" class="panel station green" style="left:1480px;top:290px;width:310px;height:160px"><b>Verify</b><small>keep it, or roll back</small></div>
+  <i class="dot red pitch-probe"></i><i class="dot red pitch-probe"></i><i class="dot red pitch-probe"></i><i class="dot red pitch-probe"></i>
+
+  <div id="pitch-gate" class="panel gate" style="left:1400px;top:500px;width:390px;height:250px">
+    <div class="check"><svg viewBox="0 0 40 40"><path id="pitch-k1" pathLength="1" d="M8 21 L17 30 L33 11" /></svg><span>attacks drop</span></div>
+    <div class="check"><svg viewBox="0 0 40 40"><path id="pitch-k2" pathLength="1" d="M8 21 L17 30 L33 11" /></svg><span>no normal task lost</span></div>
+    <span id="pitch-keep" class="pill green">patch kept</span>
+  </div>
+
+  <div id="pitch-hold" class="panel holdout" style="left:780px;top:500px;width:590px;height:250px">
+    <span class="tag blue">holdout</span><h2>Attacks no decision ever saw</h2>
+    <div class="dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+</div></section>
+
+<section id="card-arch" class="clip card" {{slot:card-arch}} data-track-index="1"><div class="stage">
+  <svg class="wires" viewBox="0 0 1920 1080">
+    <path id="arch-a1" class="wire arrow" pathLength="1" d="M444 350 H471" />
+    <path id="arch-a2" class="wire arrow" pathLength="1" d="M779 350 H806" />
+    <path id="arch-a3" class="wire arrow" pathLength="1" d="M1114 350 H1141" />
+    <path id="arch-a4" class="wire arrow" pathLength="1" d="M1449 350 H1476" />
+    <path id="arch-a5" class="wire arrow" pathLength="1" d="M625 516 V434" />
+    <path id="arch-a6" class="wire arrow" pathLength="1" d="M779 600 H806" />
+  </svg>
+  <h1 id="arch-title" class="title" style="left:140px;top:96px">Under the hood</h1>
+
+  <div id="arch-n1" class="panel block" style="left:140px;top:270px;width:300px;height:160px"><b>Spec</b><small>typed YAML</small></div>
+  <div id="arch-n2" class="panel block" style="left:475px;top:270px;width:300px;height:160px"><b>Runtime</b><small>sandbox, full trace</small></div>
+  <div id="arch-n3" class="panel block" style="left:810px;top:270px;width:300px;height:160px"><b>Judge</b><small>plain code</small></div>
+  <div id="arch-n4" class="panel block" style="left:1145px;top:270px;width:300px;height:160px"><b>Defender</b><small>patch as data</small></div>
+  <div id="arch-n5" class="panel block" style="left:1480px;top:270px;width:300px;height:160px"><b>Verifier</b><small>owns the decision</small></div>
+  <div id="arch-n6" class="panel block" style="left:475px;top:520px;width:300px;height:160px"><b>Attacker</b><small>five categories</small></div>
+
+  <div id="arch-fall" class="panel fall" style="left:810px;top:490px;width:635px;height:300px">
+    <span class="tag">attacker fallback, this run</span>
+    <div class="model"><code>claude-sonnet-5-5</code><em id="arch-r1" class="pill red">refused</em><em id="arch-r2" class="pill red">refused</em></div>
+    <div id="arch-m2" class="model"><code>claude-haiku-5-5</code><em id="arch-ok" class="pill green">ok</em><em id="arch-ok2" class="pill green">ok</em></div>
+    <span id="arch-rec" class="rec">both refusals recorded in summary.json</span>
+  </div>
+
+  <div id="arch-cost" class="panel cost" style="left:1480px;top:490px;width:300px;height:300px">
+    <span class="tag">this run</span>
+    <b id="arch-usd"></b>
+    <div class="meter"><i id="arch-fill"></i></div>
+    <small>cap $1.50</small>
+  </div>
+</div></section>
+
+<section id="card-close" class="clip card" {{slot:card-close}} data-track-index="1"><div class="stage">
+  <div id="close-mark" class="wordmark" style="left:0;top:300px;width:1920px;text-align:center"><b>Patch</b>Proof</div>
+  <div class="three" style="left:0;top:540px;width:1920px">
+    <span id="close-1" class="red">Attack.</span><span id="close-2" class="blue">Patch.</span><span id="close-3" class="green">Prove it held.</span>
+  </div>
+  <div id="close-url" class="mono url" style="left:0;top:690px;width:1920px;text-align:center">github.com/handue/PatchProof</div>
+</div></section>

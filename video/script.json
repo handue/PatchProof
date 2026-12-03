@@ -3,19 +3,22 @@
   "id": "s01",
   "scene": "card-why",
   "text": "LLM agents now hold real tools. They read records, move money, and send email. The usual failure is not a wrong answer. It is being talked into a tool call they should never make.",
-  "duration": 11.33
+  "duration": 11.33,
+  "gap": 1.2
  },
  {
   "id": "s02",
   "scene": "card-gap",
   "text": "Scanners can find those failures. Then a person rewrites the prompt, and hopes the fix held, and did not break normal work.",
-  "duration": 7.0
+  "duration": 7.0,
+  "gap": 1.1
  },
  {
   "id": "s03",
   "scene": "card-pitch",
   "text": "Say you own an agent like that, and you just changed its prompt, a tool, or the model. PatchProof attacks it, patches it, and keeps the patch only if attacks drop and no normal task is lost. Then it scores the patch on attacks no decision ever saw.",
-  "duration": 15.04
+  "duration": 15.04,
+  "gap": 0.45
  },
  {
   "id": "s04",
@@ -75,7 +78,8 @@
   "id": "s13",
   "scene": "card-arch",
   "text": "Under the hood: a typed spec, a sandboxed runtime, a judge in plain code, and a verifier that owns the decision. In this run the attacker model declined twice. The loop fell back to a second model and recorded it. The run cost eighteen cents, under a budget cap.",
-  "duration": 16.58
+  "duration": 16.58,
+  "gap": 0.45
  },
  {
   "id": "s14",

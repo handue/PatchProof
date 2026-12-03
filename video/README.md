@@ -1,6 +1,6 @@
 # Demo video
 
-`patchproof_demo_small.mp4` is the walkthrough (2:56, 1080p, narration and
+`patchproof_demo_small.mp4` is the walkthrough (2:59, 1080p, narration and
 captions). The full-quality render is produced locally and is not committed.
 
 Everything on screen is the real system:
