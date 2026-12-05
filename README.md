@@ -2,6 +2,11 @@
 
 **Attack. Patch. Prove it held.**
 
+**Live demo: https://patchproof-r98w.onrender.com**. It serves the real
+stored runs from `eval/results/` with no API key on the server, so visitors
+replay recorded runs (battle view, report, traces) rather than start new ones.
+The first load can take about a minute while the free instance wakes up.
+
 PatchProof is an automated red team vs blue team loop for LLM agents that use
 tools. It attacks an agent you define, proposes a patch, and keeps the patch
 only if attacks it was never fitted to stop working and normal tasks still
