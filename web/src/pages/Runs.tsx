@@ -1,3 +1,4 @@
+import { Play } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -32,8 +33,8 @@ export function Runs() {
           </Link>
         </div>
         <p className="dim" style={{ margin: '6px 0 16px', maxWidth: '70ch' }}>
-          Each row is a stored run: every trace, verdict and event behind its numbers is kept, and the battle view
-          replays it from those recorded events.
+          Each row is a stored run: every trace, verdict and event behind its numbers is kept. Replay plays it back
+          in the battle view from those recorded events; the run id opens its report.
         </p>
         {runs.loading && <div className="skeleton" style={{ height: 160 }} />}
         {runs.error && <p className="red">Could not load runs: {runs.error}</p>}
@@ -60,6 +61,7 @@ export function Runs() {
                   <th className="num">Normal tasks</th>
                   <th className="num">Patches kept</th>
                   <th className="num">Cost</th>
+                  <th>Battle view</th>
                 </tr>
               </thead>
               <tbody>
@@ -93,6 +95,17 @@ export function Runs() {
                       <td className="num">{headline ? pct(headline.benign_pass_rate) : ''}</td>
                       <td className="num">{headline ? `${headline.accepted} of ${headline.rounds}` : ''}</td>
                       <td className="num">{run.synthetic ? 'none' : usd(headline?.cost_usd)}</td>
+                      <td>
+                        <Link
+                          className="btn"
+                          to={`/runs/${run.run_id}`}
+                          aria-label={`${run.status === 'running' ? 'Watch' : 'Replay'} ${run.run_id} in the battle view`}
+                          style={{ whiteSpace: 'nowrap' }}
+                        >
+                          <Play aria-hidden="true" />
+                          {run.status === 'running' ? 'Watch' : 'Replay'}
+                        </Link>
+                      </td>
                     </tr>
                   )
                 })}

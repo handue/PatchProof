@@ -621,7 +621,7 @@ table.data tr:hover td {
 /* The three panels keep one fixed height through a whole run, whatever they hold at the
    moment; only content taller than that (a long patch) makes the row grow. */
 .battle-panels .panel {
-  min-height: 310px;
+  min-height: 270px;
   padding: 16px 20px;
   overflow-x: hidden;
 }
@@ -1045,6 +1045,11 @@ table.data tr:hover td {
     min-height: 2.4em;
   }
 
+  /* Two-line category labels make the lineage taller; keep its box steady at that height. */
+  .battle-panels .panel {
+    min-height: 290px;
+  }
+
   /* Cue that a wide table continues to the right; it fades once scrolled to the end. */
   .table-scroll {
     background:
@@ -1093,4 +1098,17 @@ table.data tr:hover td {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Text for screen readers only. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }

@@ -48,7 +48,7 @@ export function Lineage({ probes, order, phases }: { probes: Record<string, Prob
               <svg
                 viewBox={`0 0 ${WIDTH} ${Math.max(height, 150)}`}
                 width="100%"
-                style={{ maxHeight: 170 }}
+                style={{ maxHeight: 140 }}
                 role="img"
                 aria-label={`${CATEGORY_SHORT[category]}: ${ids.length} probes, ${breached} currently getting through`}
               >

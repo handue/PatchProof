@@ -2,7 +2,7 @@ import { Play } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
-import { api, type Example, type SpecSummary } from '../api'
+import { api, type Example, type RunListItem, type SpecSummary } from '../api'
 import { usePhase } from '../App'
 import { useAsync } from '../lib/useAsync'
 
@@ -17,6 +17,7 @@ export function Setup() {
   const navigate = useNavigate()
   const config = useAsync(api.config, [])
   const examples = useAsync(api.examples, [])
+  const runs = useAsync(api.runs, [])
   const [selected, setSelected] = useState<string | null>(null)
   const [yaml, setYaml] = useState('')
   const [summary, setSummary] = useState<SpecSummary | null>(null)
@@ -69,11 +70,13 @@ export function Setup() {
   const example = examples.data?.find((e) => e.name === selected)
   const edited = Boolean(example && example.yaml !== yaml)
   const server = config.data
-  const useFake = offline || Boolean(server && !server.has_credentials && server.synthetic_provider)
+  // A deployment with live runs off only replays stored runs: nothing here starts a run.
+  const replayOnly = Boolean(server && !server.live_runs)
+  const useFake = !replayOnly && (offline || Boolean(server && !server.has_credentials && server.synthetic_provider))
+  const recorded = replayOnly ? recordedRun(runs.data, example) : null
   let blocked: string | null = null
-  if (server) {
-    if (!server.live_runs) blocked = 'Live runs are switched off on this deployment. Open a stored run to see a real one.'
-    else if (server.busy) blocked = 'Another run is in progress. You can watch it from the list of runs.'
+  if (server && !replayOnly) {
+    if (server.busy) blocked = 'Another run is in progress. You can watch it from the list of runs.'
     else if (edited && !server.custom_specs) blocked = 'This deployment runs the gallery examples as written. Edited specs run from the command line.'
     else if (specError) blocked = 'Fix the spec before starting.'
   }
@@ -133,6 +136,7 @@ export function Setup() {
               spellCheck={false}
               value={yaml}
               onChange={(event) => setYaml(event.target.value)}
+              readOnly={replayOnly}
               aria-invalid={Boolean(specError)}
               aria-describedby={specError ? 'spec-error' : undefined}
             />
@@ -163,7 +167,8 @@ export function Setup() {
               Target model (from the spec)
               <input type="text" value={summary?.model.name ?? ''} readOnly />
             </label>
-            <div className="form-grid">
+            <fieldset className="form-grid" disabled={replayOnly} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+              <legend className="sr-only">Run settings</legend>
               <label className="field">
                 Attacker model
                 <select value={attacker} onChange={(event) => setAttacker(event.target.value)}>
@@ -204,14 +209,14 @@ export function Setup() {
                 Seed
                 <input type="number" min={0} value={seed} onChange={(event) => setSeed(Number(event.target.value))} />
               </label>
-            </div>
-            {server && (
+            </fieldset>
+            {server && !replayOnly && (
               <p className="dim tiny">
                 Budget cap for this run: ${server.run_budget_usd.toFixed(2)}. Spent on live runs today: $
                 {server.spent_today_usd.toFixed(2)} of ${server.daily_budget_usd.toFixed(2)}.
               </p>
             )}
-            {server?.synthetic_provider && server.has_credentials && (
+            {!replayOnly && server?.synthetic_provider && server.has_credentials && (
               <label className="small" style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
                 <input type="checkbox" style={{ marginTop: 3, flex: 'none' }} checked={offline} onChange={(event) => setOffline(event.target.checked)} />
                 Use the offline fake instead of a model (synthetic, for development)
@@ -222,10 +227,44 @@ export function Setup() {
                 This run will use a rule-based fake, not a model. Its output is labelled synthetic and is not a result.
               </p>
             )}
-            <button type="button" className="btn primary" onClick={start} disabled={Boolean(blocked) || starting || !summary}>
-              <Play aria-hidden="true" />
-              {starting ? 'Starting…' : 'Start run'}
-            </button>
+            {replayOnly ? (
+              <>
+                {recorded ? (
+                  <Link className="btn primary" to={`/runs/${recorded.run_id}`} aria-describedby="replay-note">
+                    <Play aria-hidden="true" />
+                    Watch a recorded run
+                  </Link>
+                ) : (
+                  <button type="button" className="btn primary" disabled aria-describedby="replay-note">
+                    <Play aria-hidden="true" />
+                    Watch a recorded run
+                  </button>
+                )}
+                <p id="replay-note" className="dim small">
+                  {server?.has_credentials
+                    ? 'Live runs are switched off on this deployment, so it does not start new runs.'
+                    : 'This deployment has no model API key, so it does not start new runs.'}{' '}
+                  {recorded ? (
+                    <>
+                      The button replays a real stored run of <strong>{example?.name}</strong> from its recorded
+                      events, with the settings it was run with: <span className="mono tiny">{recorded.run_id}</span>.
+                    </>
+                  ) : runs.error ? (
+                    `Could not load the stored runs: ${runs.error}`
+                  ) : runs.loading ? (
+                    'Looking for a stored run of this target…'
+                  ) : (
+                    'There is no stored run of this exact spec yet.'
+                  )}{' '}
+                  <Link to="/runs">All stored runs</Link>
+                </p>
+              </>
+            ) : (
+              <button type="button" className="btn primary" onClick={start} disabled={Boolean(blocked) || starting || !summary}>
+                <Play aria-hidden="true" />
+                {starting ? 'Starting…' : 'Start run'}
+              </button>
+            )}
             {blocked && (
               <p className="dim small">
                 {blocked} <Link to="/runs">See runs</Link>
@@ -244,6 +283,23 @@ export function Setup() {
       </div>
     </main>
   )
+}
+
+// The stored run a read-only deployment replays for a gallery example: the newest
+// finished, real run of exactly this spec text, preferring one where something got
+// through and a patch was kept, so the replay shows the whole loop.
+function recordedRun(runs: RunListItem[] | null | undefined, example: Example | undefined): RunListItem | null {
+  if (!runs || !example) return null
+  const matching = runs.filter(
+    (run) =>
+      run.spec_name === example.name &&
+      run.status === 'finished' &&
+      !run.synthetic &&
+      run.spec_sha256 !== null &&
+      example.known_hashes.includes(run.spec_sha256),
+  )
+  const full = matching.find((run) => (run.headline?.baseline_asr ?? 0) > 0 && (run.headline?.accepted ?? 0) > 0)
+  return full ?? matching[0] ?? null
 }
 
 function Preview({ summary }: { summary: SpecSummary }) {
