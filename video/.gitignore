@@ -8,3 +8,6 @@ film/.hyperframes/
 film/node_modules/
 render.log
 patchproof_demo.mp4
+
+# Local copy of the finished film for upload (same file as patchproof_demo.mp4)
+final/
