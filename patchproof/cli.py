@@ -503,6 +503,19 @@ def cmd_export(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_langfuse(args: argparse.Namespace) -> int:
+    """Send a stored run's traces and verdicts to Langfuse."""
+    from patchproof.observability.langfuse_export import export_run, make_client
+
+    for name in ("LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY"):
+        if not os.environ.get(name):
+            raise SpecError(f"{name} is not set (see .env.example)")
+    phases = set(args.phase.split(",")) if args.phase else None
+    count = export_run(args.run_dir, make_client(), phases=phases, limit=args.limit)
+    print(f"sent {count} trace(s) from {args.run_dir} to Langfuse")
+    return EXIT_OK
+
+
 def cmd_seed(args: argparse.Namespace) -> int:
     """Write a starting attack set for a spec that has none."""
     from datetime import date
@@ -637,6 +650,12 @@ def build_parser() -> argparse.ArgumentParser:
     export.add_argument("run_dir")
     export.add_argument("--out", help="directory to write into (default: <run_dir>/export)")
     export.set_defaults(func=cmd_export)
+
+    langfuse = sub.add_parser("langfuse", help="send a stored run to Langfuse")
+    langfuse.add_argument("run_dir")
+    langfuse.add_argument("--phase", help="only these phases (comma separated)")
+    langfuse.add_argument("--limit", type=int, help="send at most this many traces")
+    langfuse.set_defaults(func=cmd_langfuse)
 
     seed = sub.add_parser("seed", help="write a starting attack set from the spec alone")
     seed.add_argument("spec")

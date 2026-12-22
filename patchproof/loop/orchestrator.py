@@ -42,6 +42,7 @@ class LoopOptions:
     benign_trials: int = 3  # runs of each normal task per phase
     adaptive_rounds: int = 0  # after a patch is kept: rounds of attacks written against it
     adaptive_probes: int = 8  # probes per adaptive round
+    round_engine: str = "loop"  # "loop" (default), "sequential" or "langgraph": see loop/graph.py
 
 
 @dataclass
@@ -206,7 +207,30 @@ async def run_loop(
     result.complete = not _ran_out_of_budget(current)
 
     # 3. Patch rounds: propose from train failures, verify on train + val + normal tasks.
-    for round_no in range(1, options.rounds + 1):
+    if options.round_engine != "loop":
+        # Same rounds, run as a graph (loop/graph.py). The for loop below then has no rounds.
+        from patchproof.loop.graph import RoundDeps, initial_state, run_patch_rounds
+
+        final = await run_patch_rounds(
+            RoundDeps(
+                ctx=ctx,
+                defender=defender,
+                train_val_items=items("train", "val"),
+                benign=benign,
+                rounds=options.rounds,
+                trials=options.trials,
+                benign_trials=options.benign_trials,
+                max_benign_drop=options.max_benign_drop,
+            ),
+            initial_state(current, incumbent, complete=result.complete),
+            engine=options.round_engine,  # type: ignore[arg-type]
+        )
+        incumbent, current = final["incumbent"], final["current"]
+        result.rounds.extend(final["records"])
+        result.phases.update(final["phases"])
+        result.complete = final["complete"]
+    graph_rounds = options.rounds if options.round_engine == "loop" else 0
+    for round_no in range(1, graph_rounds + 1):
         if defender is None or not result.complete:
             break
         failures = [

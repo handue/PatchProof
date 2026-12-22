@@ -407,3 +407,24 @@ make lint       # ruff and oxlint
 ## Credits
 
 Third-party components are listed in [THIRD_PARTY.md](THIRD_PARTY.md).
+
+## Optional: Langfuse and LangGraph
+
+Both are opt-in and nothing changes unless you ask for them.
+
+```bash
+pip install -e ".[observability,graph]"
+
+# send a stored run to Langfuse: one trace per item, model calls as generations,
+# tool calls as spans, scores "breach" and "benign_pass"
+patchproof langfuse eval/results/<run_id> --limit 20
+
+# run the patch rounds as a LangGraph graph instead of the for loop
+# LoopOptions(round_engine="langgraph")   # "sequential" walks the same nodes without langgraph
+```
+
+The graph lives in `patchproof/loop/graph.py` (nodes: select_failures, propose, verify, decide).
+The tests check that the sequential engine matches the original loop. The Langfuse writer and
+the LangGraph engine were written against the SDK docs and are checked with a fake client and,
+when langgraph is installed, an engine-equivalence test. Run them once against your own account
+before relying on them.
