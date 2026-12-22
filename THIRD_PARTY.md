@@ -2,8 +2,10 @@
 
 Every library, framework, API, model, template and external asset used by
 PatchProof is listed here. This file is updated whenever a dependency is added.
-All application code, prompts and agent logic in this repository were written
-during the hackathon build window (Dec 1 to Dec 7, 2026).
+All application code, prompts and agent logic of the hackathon submission were
+written during the build window (Dec 1 to Dec 7, 2026); the tag
+`hackathon-submission` marks that state. The optional Langfuse export and
+LangGraph round engine were added afterwards, on Dec 21, 2026.
 
 ## Python runtime dependencies
 

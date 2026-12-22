@@ -410,7 +410,9 @@ Third-party components are listed in [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## Optional: Langfuse and LangGraph
 
-Both are opt-in and nothing changes unless you ask for them.
+Both were added on Dec 21, 2026, after the hackathon build window, and are not
+part of the submission (tag `hackathon-submission`). Both are opt-in and nothing
+changes unless you ask for them.
 
 ```bash
 pip install -e ".[observability,graph]"
