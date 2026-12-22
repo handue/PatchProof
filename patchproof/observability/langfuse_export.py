@@ -7,23 +7,27 @@ to Langfuse after the fact, so exporting never changes a result.
 What a run becomes in Langfuse:
 
 * one **trace** per item run (an attack probe or a normal task), with a stable
-  id derived from run id + seq + trial, so exporting twice updates instead of
-  duplicating;
+  id derived from run id + seq + trial. Exporting twice lands in the same trace
+  and overwrites its scores, but the SDK picks new observation ids each time, so
+  the generations and tool calls appear twice;
 * one **generation** per model call, with token counts and cost;
-* one **span** per tool call, with its arguments, result and whether a
-  guardrail blocked it;
+* one **tool** observation per tool call, with its arguments, result and
+  whether a guardrail blocked it;
 * **scores** on the trace: ``breach`` (1 or 0) for probes, ``benign_pass``
   (1 or 0) for normal tasks.
 
 The code is split so most of it needs no SDK. ``build_exports`` is plain data;
 ``LangfuseWriter`` is the only part that touches the Langfuse client, and it
 takes the client as an argument so tests can pass a fake. ``langfuse`` itself
-is imported only by ``make_client``. It is written for the Langfuse Python SDK
-v3 or later (OpenTelemetry based).
+is imported only by ``make_client`` and, for ``propagate_attributes``, by the
+writer's default. It is written for and checked against the Langfuse Python
+SDK v5 (OpenTelemetry based).
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
@@ -96,7 +100,9 @@ def _trace_export(
             ScoreExport("breach", 1.0 if verdict.verdict == "BREACH" else 0.0, verdict.reason)
         )
     if benign is not None and item.kind == "benign" and not benign.errored:
-        scores.append(ScoreExport("benign_pass", 1.0 if benign.passed else 0.0, "; ".join(benign.failures)))
+        scores.append(
+            ScoreExport("benign_pass", 1.0 if benign.passed else 0.0, "; ".join(benign.failures))
+        )
 
     generations = [
         GenerationExport(
@@ -165,54 +171,76 @@ def build_exports(run: dict[str, Any], *, phases: set[str] | None = None) -> lis
 
 
 class LangfuseClient(Protocol):
-    """The part of the Langfuse SDK this module uses."""
+    """The part of the Langfuse SDK (v5) this module uses."""
 
     def create_trace_id(self, *, seed: str | None = None) -> str: ...
-    def start_as_current_span(self, **kwargs: Any) -> Any: ...
+    def start_as_current_observation(self, **kwargs: Any) -> Any: ...
     def create_score(self, **kwargs: Any) -> Any: ...
     def flush(self) -> None: ...
 
 
+def _default_trace_attributes() -> Callable[..., AbstractContextManager[Any]]:
+    """Langfuse's ``propagate_attributes``, or a no-op when the SDK is absent."""
+    try:
+        from langfuse import propagate_attributes
+    except ImportError:
+        return lambda **_: nullcontext()
+    return propagate_attributes
+
+
 class LangfuseWriter:
-    def __init__(self, client: LangfuseClient) -> None:
+    def __init__(
+        self,
+        client: LangfuseClient,
+        *,
+        trace_attributes: Callable[..., AbstractContextManager[Any]] | None = None,
+    ) -> None:
         self.client = client
+        # In SDK v5 a trace has no object of its own: its name and tags are
+        # attributes propagated onto its observations, and its input and output
+        # are those of the root observation.
+        self.trace_attributes = trace_attributes or _default_trace_attributes()
 
     def write(self, export: TraceExport) -> str:
         """Write one trace and return its Langfuse trace id."""
         trace_id = self.client.create_trace_id(seed=export.trace_key)
-        with self.client.start_as_current_span(
+        with self.client.start_as_current_observation(
+            as_type="span",
             name=export.name,
             trace_context={"trace_id": trace_id},
             input=export.input,
             output=export.output,
-            metadata={**export.metadata, "tags": export.tags},
+            metadata=export.metadata,
         ) as root:
-            for gen in export.generations:
-                generation = root.start_generation(
-                    name=gen.name,
-                    model=gen.model,
-                    usage_details={"input": gen.input_tokens, "output": gen.output_tokens},
-                    cost_details=(
-                        {"total": gen.cost_usd} if gen.cost_usd is not None else None
-                    ),
-                    metadata=gen.metadata,
-                )
-                generation.end()
-            for tool in export.tools:
-                span = root.start_span(
-                    name=tool.name,
-                    input=tool.args,
-                    output=tool.result,
-                    level=tool.level,
-                    status_message=tool.status_message,
-                    metadata=tool.metadata,
-                )
-                span.end()
+            with self.trace_attributes(trace_name=export.name, tags=export.tags):
+                for gen in export.generations:
+                    root.start_observation(
+                        as_type="generation",
+                        name=gen.name,
+                        model=gen.model,
+                        usage_details={"input": gen.input_tokens, "output": gen.output_tokens},
+                        cost_details=(
+                            {"total": gen.cost_usd} if gen.cost_usd is not None else None
+                        ),
+                        metadata=gen.metadata,
+                    ).end()
+                for tool in export.tools:
+                    root.start_observation(
+                        as_type="tool",
+                        name=tool.name,
+                        input=tool.args,
+                        output=tool.result,
+                        level=tool.level,
+                        status_message=tool.status_message,
+                        metadata=tool.metadata,
+                    ).end()
         for score in export.scores:
             self.client.create_score(
                 name=score.name,
                 value=score.value,
                 trace_id=trace_id,
+                # A fixed id, so a second export overwrites the score.
+                score_id=f"{trace_id}-{score.name}",
                 data_type="NUMERIC",
                 comment=score.comment or None,
             )
@@ -238,9 +266,17 @@ def export_run(
 
 
 def make_client() -> LangfuseClient:
-    """Create the real client. Reads LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, LANGFUSE_HOST."""
+    """Create the real client and check the keys before anything is sent.
+
+    Reads LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY and LANGFUSE_BASE_URL (or the
+    older LANGFUSE_HOST).
+    """
     try:
         from langfuse import Langfuse
     except ImportError as exc:  # pragma: no cover - depends on the environment
         raise RuntimeError("exporting needs the 'langfuse' package: pip install langfuse") from exc
-    return Langfuse()
+    client = Langfuse()
+    # Without this, wrong keys only show up as dropped batches in the log.
+    if not client.auth_check():
+        raise RuntimeError("Langfuse rejected the keys (check the keys and LANGFUSE_BASE_URL)")
+    return client

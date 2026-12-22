@@ -23,14 +23,8 @@ class FakeObs:
         self.log, self.kind, self.kwargs = log, kind, kwargs
         self.ended = False
 
-    def start_generation(self, **kwargs):
-        return self._child("generation", kwargs)
-
-    def start_span(self, **kwargs):
-        return self._child("span", kwargs)
-
-    def _child(self, kind, kwargs):
-        child = FakeObs(self.log, kind, kwargs)
+    def start_observation(self, **kwargs):
+        child = FakeObs(self.log, kwargs["as_type"], kwargs)
         self.log.append(child)
         return child
 
@@ -48,7 +42,7 @@ class FakeLangfuse:
         return f"id-{seed}"
 
     @contextmanager
-    def start_as_current_span(self, **kwargs):
+    def start_as_current_observation(self, **kwargs):
         root = FakeObs(self.observations, "root", kwargs)
         self.observations.append(root)
         yield root
@@ -67,9 +61,7 @@ def test_one_export_per_trace_with_generations_and_scores():
     keys = [e.trace_key for e in exports]
     assert len(set(keys)) == len(keys)
     probes = [e for e in exports if e.name.startswith("probe:")]
-    assert probes and all(
-        [s.name for s in e.scores] in (["breach"], []) for e in probes
-    )
+    assert probes and all([s.name for s in e.scores] in (["breach"], []) for e in probes)
     assert all(len(e.generations) >= 1 for e in exports if e.metadata["status"] == "completed")
 
 
@@ -103,3 +95,38 @@ def test_blocked_tool_call_is_a_warning():
     assert _tool_level("executed") == ("DEFAULT", None)
     assert _tool_level("blocked")[0] == "WARNING"
     assert _tool_level("invalid_args")[0] == "ERROR"
+
+
+def test_writer_against_the_real_sdk(monkeypatch):
+    """No network: spans go to memory and scores are captured."""
+    pytest.importorskip("langfuse")
+    from langfuse import Langfuse
+    from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+    memory = InMemorySpanExporter()
+    client = Langfuse(
+        public_key="pk-test",
+        secret_key="sk-test",
+        base_url="http://127.0.0.1:9",
+        span_exporter=memory,
+        tracer_provider=TracerProvider(),
+    )
+    scores = []
+    monkeypatch.setattr(client, "create_score", lambda **kwargs: scores.append(kwargs))
+    exports = build_exports(load_run(_a_run()))
+    export = next(e for e in exports if e.tools and e.scores)
+
+    trace_id = LangfuseWriter(client).write(export)
+    client.flush()
+
+    spans = memory.get_finished_spans()
+    assert len(spans) == 1 + len(export.generations) + len(export.tools)
+    assert {format(s.context.trace_id, "032x") for s in spans} == {trace_id}
+    kinds = [s.attributes["langfuse.observation.type"] for s in spans]
+    assert kinds.count("generation") == len(export.generations)
+    assert kinds.count("tool") == len(export.tools)
+    for span in spans:
+        assert span.attributes["langfuse.trace.name"] == export.name
+        assert list(span.attributes["langfuse.trace.tags"]) == export.tags
+    assert [s["name"] for s in scores] == [s.name for s in export.scores]

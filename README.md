@@ -424,7 +424,11 @@ patchproof langfuse eval/results/<run_id> --limit 20
 ```
 
 The graph lives in `patchproof/loop/graph.py` (nodes: select_failures, propose, verify, decide).
-The tests check that the sequential engine matches the original loop. The Langfuse writer and
-the LangGraph engine were written against the SDK docs and are checked with a fake client and,
-when langgraph is installed, an engine-equivalence test. Run them once against your own account
-before relying on them.
+Set `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and, outside the default EU cloud,
+`LANGFUSE_BASE_URL`. Exporting the same run again reuses the trace ids and overwrites the
+scores, but adds the generations and tool calls a second time. Observation times are the
+time of the export, not of the original run.
+
+The tests run the Langfuse writer against the v5 SDK with spans kept in memory, and check
+that the LangGraph engine and the sequential engine agree on decisions, final defense and
+phases using the offline fake provider.

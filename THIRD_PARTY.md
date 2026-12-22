@@ -17,6 +17,16 @@ during the hackathon build window (Dec 1 to Dec 7, 2026).
 | [Uvicorn](https://github.com/encode/uvicorn) | 0.55 | BSD-3-Clause | ASGI server |
 | SQLite (Python standard library `sqlite3`) | bundled | Public domain | Queryable index of runs, events and traces |
 
+## Optional Python dependencies
+
+Installed only with the `observability` or `graph` extra. The Langfuse export and the
+LangGraph engine were added after the build window above.
+
+| Component | Version used | License | Used for |
+|---|---|---|---|
+| [Langfuse Python SDK](https://github.com/langfuse/langfuse-python) | 5.3 | MIT | `patchproof langfuse`: exporting stored runs as traces and scores |
+| [LangGraph](https://github.com/langchain-ai/langgraph) | 1.3 | MIT | Optional engine that runs the patch rounds as a graph |
+
 ## Python development dependencies
 
 | Component | License | Used for |

@@ -82,7 +82,10 @@ def test_unknown_engine_is_rejected(spec, canaries):
 
 def test_langgraph_engine_matches_sequential(spec, canaries):
     pytest.importorskip("langgraph")
-    seq, _ = _run(spec, canaries, "sequential")
-    lg, _ = _run(spec, canaries, "langgraph")
+    seq, seq_events = _run(spec, canaries, "sequential")
+    lg, lg_events = _run(spec, canaries, "langgraph")
     assert _decisions(lg) == _decisions(seq)
     assert lg.final_defense.config_id == seq.final_defense.config_id
+    assert list(lg.phases) == list(seq.phases)
+    assert lg.complete == seq.complete
+    assert lg_events == seq_events

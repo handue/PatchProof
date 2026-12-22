@@ -511,7 +511,11 @@ def cmd_langfuse(args: argparse.Namespace) -> int:
         if not os.environ.get(name):
             raise SpecError(f"{name} is not set (see .env.example)")
     phases = set(args.phase.split(",")) if args.phase else None
-    count = export_run(args.run_dir, make_client(), phases=phases, limit=args.limit)
+    try:
+        client = make_client()
+    except Exception as exc:  # the SDK raises its own types for bad keys or host
+        raise SpecError(f"could not connect to Langfuse: {type(exc).__name__}") from exc
+    count = export_run(args.run_dir, client, phases=phases, limit=args.limit)
     print(f"sent {count} trace(s) from {args.run_dir} to Langfuse")
     return EXIT_OK
 
