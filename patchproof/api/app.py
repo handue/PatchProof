@@ -21,6 +21,7 @@ Start with: ``uvicorn patchproof.api.app:app``
 from __future__ import annotations
 
 import json
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -44,7 +45,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
     manager = RunManager(settings=settings, db=db or Database(settings.db_path))
 
     @asynccontextmanager
-    async def lifespan(_: FastAPI):
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         manager.load()
         yield
 
@@ -144,7 +145,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
         if last_id and last_id.lstrip("-").isdigit():
             after = max(after, int(last_id))
 
-        async def body():
+        async def body() -> AsyncIterator[str]:
             async for event in manager.stream(run_id, after):
                 if await request.is_disconnected():
                     return

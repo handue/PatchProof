@@ -279,7 +279,8 @@ def main(argv: list[str] | None = None) -> int:
     score.set_defaults(func=cmd_score)
     args = parser.parse_args(argv)
     try:
-        return args.func(args)
+        code: int = args.func(args)
+        return code
     except (ValidationError, FileNotFoundError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

@@ -3,7 +3,7 @@
 PY := .venv/bin/python
 PORT ?= 8000
 
-.PHONY: setup test lint web serve serve-synthetic docker docker-run
+.PHONY: setup test lint types web serve serve-synthetic docker docker-run
 
 setup: ## create the virtualenv and install Python and web dependencies
 	python3 -m venv .venv
@@ -16,6 +16,10 @@ test: ## run the Python test suite
 lint:
 	.venv/bin/ruff check . && .venv/bin/ruff format --check .
 	npm --prefix web run lint
+
+types: ## strict type check (needs the graph and observability extras)
+	.venv/bin/pip install -q -e ".[dev,graph,observability]"
+	.venv/bin/mypy
 
 web: ## build the web UI into web/dist
 	npm --prefix web run build

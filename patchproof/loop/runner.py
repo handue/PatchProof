@@ -43,7 +43,7 @@ class RunContext:
     seed: int = 0
     sink: EventSink = field(default_factory=NullSink)
     store: RunStore | None = None
-    seq: itertools.count = field(default_factory=itertools.count)
+    seq: itertools.count[int] = field(default_factory=itertools.count)
 
 
 def benign_items(spec: TargetSpec) -> list[RunItem]:

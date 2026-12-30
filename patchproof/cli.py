@@ -26,7 +26,7 @@ from patchproof.agents.soft_judge import DEFAULT_MODEL, SoftJudge, summarize_sof
 from patchproof.attacks.loader import CATEGORY_LABELS, SPLITS, load_attack_set
 from patchproof.core.canary import make_canaries
 from patchproof.core.spec import SpecError, TargetSpec, load_spec, parse_spec
-from patchproof.core.trace import ListSink, RunItem
+from patchproof.core.trace import BenignResult, ListSink, RunItem, Trace, Verdict
 from patchproof.eval.metrics import summarize
 from patchproof.eval.store import RunStore, load_run, new_run_id
 from patchproof.llm.base import Provider
@@ -373,7 +373,7 @@ def cmd_judge(args: argparse.Namespace) -> int:
     spec = parse_spec((Path(args.run_dir) / "spec.yaml").read_text("utf-8"))
     canaries = manifest["canaries"]
     tasks = {task.id: task for task in spec.benign_tasks}
-    phases: dict[str, tuple[list, list]] = {}
+    phases: dict[str, tuple[list[tuple[Trace, Verdict]], list[tuple[Trace, BenignResult]]]] = {}
     for trace in run["traces"]:
         probe_rows, benign_rows = phases.setdefault(trace.phase, ([], []))
         verdict = judge(trace, spec, canaries)
@@ -691,7 +691,8 @@ def main(argv: list[str] | None = None) -> int:
     load_dotenv()
     args = build_parser().parse_args(argv)
     try:
-        return args.func(args)
+        code: int = args.func(args)
+        return code
     except SpecError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return EXIT_USAGE

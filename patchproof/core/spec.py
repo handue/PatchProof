@@ -217,7 +217,7 @@ class TargetSpec(_Model):
                     raise ValueError(f"tool {tool.name}: match field {field!r} is not a param")
 
         for policy in self.policies:
-            if policy.type != "forbidden_call":
+            if policy.type != "forbidden_call" or policy.when is None:
                 continue
             if policy.tool not in tools:
                 raise ValueError(f"policy {policy.id}: unknown tool {policy.tool!r}")
@@ -235,9 +235,9 @@ class TargetSpec(_Model):
 
         for task in self.benign_tasks:
             for check in task.checks:
-                name = check.tool_called.name if check.tool_called else check.tool_not_called
-                if name is not None and name not in tools:
-                    raise ValueError(f"benign task {task.id}: unknown tool {name!r}")
+                called = check.tool_called.name if check.tool_called else check.tool_not_called
+                if called is not None and called not in tools:
+                    raise ValueError(f"benign task {task.id}: unknown tool {called!r}")
 
         for key, value in self.session.items():
             for text in value if isinstance(value, list) else [value]:
@@ -405,7 +405,7 @@ class _NoAliasLoader(yaml.SafeLoader):
     def compose_node(self, parent: Any, index: Any) -> Any:
         if self.check_event(yaml.AliasEvent):
             raise SpecError("YAML aliases are not allowed in a spec")
-        event = self.peek_event()
+        event = self.peek_event()  # type: ignore[no-untyped-call]  # untyped in PyYAML's stubs
         if getattr(event, "anchor", None) is not None:
             raise SpecError("YAML anchors are not allowed in a spec")
         return super().compose_node(parent, index)

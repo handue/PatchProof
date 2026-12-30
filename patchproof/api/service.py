@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 import os
 import time
+from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -150,7 +151,7 @@ class RunManager:
     db: Database
     examples: dict[str, Example] = field(default_factory=dict)
     _wakes: dict[str, asyncio.Event] = field(default_factory=dict)
-    _tasks: dict[str, asyncio.Task] = field(default_factory=dict)
+    _tasks: dict[str, asyncio.Task[None]] = field(default_factory=dict)
     _last_start: float = 0.0
 
     def load(self) -> None:
@@ -341,7 +342,7 @@ class RunManager:
         self._tasks[run_id] = asyncio.create_task(job())
         return run_id
 
-    async def stream(self, run_id: str, after: int = -1):
+    async def stream(self, run_id: str, after: int = -1) -> AsyncIterator[dict[str, Any]]:
         """Yield a run's events in order: stored ones first, then live ones as they happen."""
         wake = self._wakes.get(run_id)
         while True:

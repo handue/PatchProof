@@ -20,7 +20,15 @@ from typing import Any
 
 import anthropic
 
-from patchproof.llm.base import ChatRequest, ChatResult, Msg, ProviderError, ToolCall, Usage
+from patchproof.llm.base import (
+    ChatRequest,
+    ChatResult,
+    ErrorKind,
+    Msg,
+    ProviderError,
+    ToolCall,
+    Usage,
+)
 
 _STOP = {
     "end_turn": "end_turn",
@@ -112,7 +120,7 @@ class AnthropicProvider:
                 raise ProviderError(
                     "server", str(exc), retryable=True, retry_after=_retry_after(exc)
                 ) from exc
-            kind = "auth" if exc.status_code == 403 else "bad_request"
+            kind: ErrorKind = "auth" if exc.status_code == 403 else "bad_request"
             raise ProviderError(kind, str(exc), retryable=False) from exc
 
         text_parts: list[str] = []

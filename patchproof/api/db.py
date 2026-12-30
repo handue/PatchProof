@@ -289,7 +289,7 @@ class Database:
         manifest, report = run["manifest"], run["summary"]
         if report is None or "phases" not in report:
             return None
-        run_id = manifest["run_id"]
+        run_id: str = manifest["run_id"]
         spec_path = run_dir / "spec.yaml"
         self.create_run(
             run_id,

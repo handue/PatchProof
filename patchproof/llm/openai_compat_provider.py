@@ -25,7 +25,15 @@ from typing import Any
 
 import openai
 
-from patchproof.llm.base import ChatRequest, ChatResult, Msg, ProviderError, ToolCall, Usage
+from patchproof.llm.base import (
+    ChatRequest,
+    ChatResult,
+    ErrorKind,
+    Msg,
+    ProviderError,
+    ToolCall,
+    Usage,
+)
 
 
 @dataclass(frozen=True)
@@ -157,7 +165,7 @@ class OpenAICompatProvider:
                 raise ProviderError(
                     "server", str(exc), retryable=True, retry_after=_retry_after(exc)
                 ) from exc
-            kind = "auth" if exc.status_code == 403 else "bad_request"
+            kind: ErrorKind = "auth" if exc.status_code == 403 else "bad_request"
             raise ProviderError(kind, str(exc), retryable=False) from exc
 
         if not response.choices:
@@ -238,7 +246,8 @@ class RoutingProvider:
             await provider.aclose()
 
     async def complete(self, request: ChatRequest) -> ChatResult:
-        return await self._for(request.model).complete(request)
+        result: ChatResult = await self._for(request.model).complete(request)
+        return result
 
 
 def vendor_of(model: str) -> str:

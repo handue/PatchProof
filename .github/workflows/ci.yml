@@ -18,6 +18,16 @@ jobs:
       # Tests never call a model: they use scripted and rule-based stand-ins.
       - run: pytest -q
 
+  types:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev,graph,observability]"
+      - run: mypy
+
   web:
     runs-on: ubuntu-latest
     steps:

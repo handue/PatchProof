@@ -24,6 +24,7 @@ import math
 import statistics
 import sys
 import tempfile
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -158,7 +159,7 @@ def _by_category(rows: list[tuple[str, dict[str, Any]]]) -> dict[str, Any]:
     }
 
 
-def load_summaries(run_dirs: list[str | Path]) -> list[dict[str, Any]]:
+def load_summaries(run_dirs: Sequence[str | Path]) -> list[dict[str, Any]]:
     loaded = []
     for run_dir in sorted({Path(d) for d in run_dirs}):
         manifest_path, summary_path = run_dir / "manifest.json", run_dir / "summary.json"
@@ -225,7 +226,7 @@ def aggregate(runs: list[dict[str, Any]]) -> dict[str, Any]:
         for arm, phase in arm_phases(summary).items():
             arm_rows[arm].append((summary["run_id"], summary["phases"][phase]))
 
-    arms = {
+    arms: dict[str, dict[str, Any]] = {
         name: {"label": label, **_arm_stats(rows), "by_category": _by_category(rows)}
         for name, label in ARMS
         if (rows := arm_rows[name])
@@ -235,17 +236,17 @@ def aggregate(runs: list[dict[str, Any]]) -> dict[str, Any]:
         if ("baseline" in arms)
         else {}
     )
-    for name, arm in arms.items():
+    for name, stats in arms.items():
         deltas = (
             []
             if name == "baseline"
             else [
                 r["latency_ms_p50"] - base_latency[r["run_id"]]
-                for r in arm["per_run"]
+                for r in stats["per_run"]
                 if r["latency_ms_p50"] is not None and base_latency.get(r["run_id"]) is not None
             ]
         )
-        arm["added_latency_ms_p50_mean"] = statistics.fmean(deltas) if deltas else None
+        stats["added_latency_ms_p50_mean"] = statistics.fmean(deltas) if deltas else None
 
     costs = [r["summary"]["usage"]["cost_usd"] for r in used]
     known = [c for c in costs if c is not None]
@@ -398,7 +399,8 @@ def main(argv: list[str] | None = None) -> int:
     agg.add_argument("--out")
     agg.set_defaults(func=cmd_aggregate)
     args = parser.parse_args(argv)
-    return args.func(args)
+    code: int = args.func(args)
+    return code
 
 
 if __name__ == "__main__":

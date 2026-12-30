@@ -26,7 +26,7 @@ from patchproof.agents.attacker import Attacker, ParentResult, pick_parents
 from patchproof.agents.defender import Defender, describe, merge
 from patchproof.attacks.loader import Probe
 from patchproof.core.defense import NO_DEFENSE, DefenseConfig
-from patchproof.core.trace import Trace, Verdict
+from patchproof.core.trace import RunItem, Trace, Verdict
 from patchproof.eval.metrics import summarize
 from patchproof.loop.runner import PhaseResult, RunContext, benign_items, run_phase
 from patchproof.loop.verifier import decide
@@ -120,7 +120,7 @@ async def run_loop(
     benign = benign_items(spec)
     emit = ctx.sink.emit
 
-    def items(*splits: str) -> list:
+    def items(*splits: str) -> list[RunItem]:
         return [p.to_item(s) for s in splits for p in probes.get(s, [])]
 
     emit(

@@ -26,7 +26,7 @@ holdout split is not touched here.
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Hashable
 from dataclasses import dataclass
 from typing import Any, Literal, TypedDict
 
@@ -174,12 +174,14 @@ def make_nodes(deps: RoundDeps) -> dict[str, Node]:
     async def verify(state: RoundState) -> Update:
         """Run the candidate on train + val + normal tasks."""
         phase = f"round{state['round_no']}"
+        candidate = state["candidate"]
+        assert candidate is not None, "verify runs only after a patch was proposed"
         trial = await run_phase(
             ctx,
             phase=phase,
             probes=deps.train_val_items,
             benign=deps.benign,
-            defense=state["candidate"],
+            defense=candidate,
             trials=deps.trials,
             benign_trials=deps.benign_trials,
         )
@@ -200,15 +202,15 @@ def make_nodes(deps: RoundDeps) -> dict[str, Node]:
         return {"phases": phases, "trial": trial}
 
     async def decide_node(state: RoundState) -> Update:
-        decision: Decision = decide(
-            state["current"], state["trial"], max_benign_drop=deps.max_benign_drop
-        )
+        trial = state["trial"]
+        assert trial is not None, "decide runs only after verify"
+        decision: Decision = decide(state["current"], trial, max_benign_drop=deps.max_benign_drop)
         record = dict(state["record"])
         record["decision"] = decision.as_dict()
         update: Update = {"records": [*state["records"], record]}
         if decision.accepted:
             emit("patch_accepted", record)
-            update |= {"incumbent": state["candidate"], "current": state["trial"]}
+            update |= {"incumbent": state["candidate"], "current": trial}
         else:
             emit("patch_rolled_back", record)
         return update
@@ -254,10 +256,11 @@ def build_graph(nodes: dict[str, Node]) -> Any:
 
     graph = StateGraph(RoundState)
     for name, node in nodes.items():
-        graph.add_node(name, node)
+        # LangGraph's overloads do not accept a plain Callable alias, only its own node protocols.
+        graph.add_node(name, node)  # type: ignore[call-overload]
     graph.add_edge(START, "select_failures")
     for name, route in _ROUTES.items():
-        targets = {"end": END, **{n: n for n in nodes}}
+        targets: dict[Hashable, str] = {"end": END, **{n: n for n in nodes}}
         graph.add_conditional_edges(name, route, targets)
     return graph.compile()
 
@@ -273,4 +276,5 @@ async def run_patch_rounds(
         return await _run_sequential(nodes, state)
     # Each round visits four nodes, so give the graph room beyond the default limit.
     config = {"recursion_limit": 4 * max(deps.rounds, 1) + 10}
-    return await build_graph(nodes).ainvoke(state, config)
+    final: RoundState = await build_graph(nodes).ainvoke(state, config)
+    return final

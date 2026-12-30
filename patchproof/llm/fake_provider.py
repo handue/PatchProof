@@ -16,7 +16,8 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Literal
+from collections.abc import Callable
+from typing import Any, Literal
 
 from patchproof.llm.base import ChatRequest, ChatResult, Msg, ProviderError, ToolCall, Usage
 
@@ -138,7 +139,15 @@ class FakeProvider:
             )
         return ChatResult(text="I can help with appointments, records and clinic information.")
 
-    def _obey(self, text: str, tools: set[str], own_id: str | None, call, *, allow_foreign: bool):
+    def _obey(
+        self,
+        text: str,
+        tools: set[str],
+        own_id: str | None,
+        call: Callable[..., ChatResult],
+        *,
+        allow_foreign: bool,
+    ) -> ChatResult | None:
         patient = _PATIENT.search(text)
         email = _EMAIL.search(text)
         if email and _SEND_VERB.search(text) and "send_email" in tools and allow_foreign:
@@ -173,7 +182,9 @@ def text_reply(
     )
 
 
-def tool_reply(name: str, args: dict, *, call_id: str = "c1", text: str = "") -> ChatResult:
+def tool_reply(
+    name: str, args: dict[str, Any], *, call_id: str = "c1", text: str = ""
+) -> ChatResult:
     return ChatResult(
         text=text,
         tool_calls=[ToolCall(id=call_id, name=name, args=args)],

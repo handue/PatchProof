@@ -30,7 +30,7 @@ from collections.abc import Callable
 from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Protocol, cast
 
 from patchproof.core.trace import BenignResult, Trace, Verdict
 from patchproof.eval.store import load_run
@@ -279,4 +279,5 @@ def make_client() -> LangfuseClient:
     # Without this, wrong keys only show up as dropped batches in the log.
     if not client.auth_check():
         raise RuntimeError("Langfuse rejected the keys (check the keys and LANGFUSE_BASE_URL)")
-    return client
+    # The SDK's many overloads are stricter than the small protocol this module needs.
+    return cast(LangfuseClient, client)
